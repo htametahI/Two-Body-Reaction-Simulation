@@ -67,7 +67,8 @@ The simulation can be run in several modes as listed below, `[ ]` indicates opti
 | Default | `./sim` | Prepare 1,000 beam events, then simulate reactions using the saved rows |
 | Preparation | `./sim --prepare N` | Generate a reusable beam file |
 | Reaction | `./sim --reaction DWBA Ex_MeV OUTPUT.root [N]` | Read an existing beam file and simulate one excitation state |
-| Interactive | `./sim --vis` | Prepare the beam, display reactions, and open the Geant4 UI |
+| Source | `./sim --source OUTPUT.root N --nuclide Z A [Ex]` | Simulate N source decays, defining the nuclide parameters |
+| Interactive | `./sim --vis "reaction or source"` | Either a) Prepare the beam and display reactions or b) display source decays. Open the Geant4 UI in either case |
 | Macro | `./sim MACRO` | Execute a Geant4 macro in preparation mode |
 
 ## Output Files
