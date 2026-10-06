@@ -1,10 +1,14 @@
-#include "construction.hh"
 #include "G4Colour.hh"
 #include "G4NistManager.hh"
 #include "G4SDManager.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4VisAttributes.hh"
+
+#include "construction.hh"
 #include "s3.hh"
+#include "tigress.hh"
+#include "mode.hh"
+
 #include <string>
 
 // constructor
@@ -32,24 +36,11 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   G4NistManager *nist = G4NistManager::Instance();
   // use near vaccum as world volume:
   G4Material *worldMat = nist->FindOrBuildMaterial("G4_Galactic");
-  // target: change for your experiment
-  G4Material *Si = nist->FindOrBuildMaterial("G4_Si");
-  G4Material *LiF = nist->FindOrBuildMaterial("G4_LITHIUM_FLUORIDE");
-  G4Material *C = nist->FindOrBuildMaterial("G4_C");
 
-  //  =============================== TARGET ==============================
-  // Change geometry dimensions in the constructor initializer list.
-  const G4double siThickness = fSiDeadLayerThickness;
-  const G4double lifThickness = fLiFThickness;
-  const G4double cThickness = fCThickness;
-  const G4double targetRadius = fTargetRadius;
-  const G4double zoffset = fTargetZOffset;
-  
-  G4double lifCenter = zoffset + lifThickness / 2;
-  G4double cCenter = zoffset + lifThickness + cThickness / 2;
+
 
   // world volume:
-  G4double worldSize = 10.0 * cm;
+  G4double worldSize = 5.0 * m;
   G4Box *solidWorld = new G4Box("solidWorld", worldSize, worldSize, worldSize);
   G4LogicalVolume *logicWorld =
       new G4LogicalVolume(solidWorld, worldMat, "logicWorld");
@@ -57,17 +48,46 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
       new G4PVPlacement(nullptr, G4ThreeVector(0., 0., 0.), logicWorld,
                         "physWorld", nullptr, false, 0, true);
 
+  G4double targetCenterZ = 0.; // Used for detector placements
+
+  if(gSimulationMode == SimulationMode::Prepare || gSimulationMode == SimulationMode::Reaction){
+    // target: change for your experiment
+    G4Material *LiF = nist->FindOrBuildMaterial("G4_LITHIUM_FLUORIDE");
+    G4Material *C = nist->FindOrBuildMaterial("G4_C");
+
+    //  =============================== TARGET ==============================
+    // Change geometry dimensions in the constructor initializer list.
+    
+    const G4double lifThickness = fLiFThickness;
+    const G4double cThickness = fCThickness;
+    const G4double targetRadius = fTargetRadius;
+    const G4double zoffset = fTargetZOffset;
+    
+    G4double lifCenter = zoffset + lifThickness / 2;
+    G4double cCenter = zoffset + lifThickness + cThickness / 2;
+
+    const G4double targetThickness = lifThickness + cThickness; 
+    targetCenterZ = zoffset + 0.5 * targetThickness;
+
+    auto *lifVis = new G4VisAttributes(G4Colour(0.2, 1.0, 0.4, 0.45));
+    lifVis->SetForceSolid(true);
+
+    auto* cVis = new G4VisAttributes(G4Colour(1.0, 0.2, 0.7, 0.6));
+    cVis->SetForceSolid(true);
+
+    PlaceLayer("LiF", LiF, lifThickness, targetRadius, lifCenter, logicWorld, lifVis);
+    PlaceLayer("C", C, cThickness, targetRadius, cCenter, logicWorld, cVis);
+  }
+  else if(gSimulationMode == SimulationMode::Source){
+    //  =============================== SOURCE ==============================
+    targetCenterZ = 0.;
+  }
+
+  // ========================== DETECTORS =============================
+
+  G4Material *Si = nist->FindOrBuildMaterial("G4_Si");
   auto *siVis = new G4VisAttributes(G4Colour(0.2, 0.6, 1.0, 0.45));
   siVis->SetForceSolid(true);
-
-  auto *lifVis = new G4VisAttributes(G4Colour(0.2, 1.0, 0.4, 0.45));
-  lifVis->SetForceSolid(true);
-
-  auto* cVis = new G4VisAttributes(G4Colour(1.0, 0.2, 0.7, 0.6));
-  cVis->SetForceSolid(true);
-
-  PlaceLayer("LiF", LiF, lifThickness, targetRadius, lifCenter, logicWorld, lifVis);
-  PlaceLayer("C", C, cThickness, targetRadius, cCenter, logicWorld, cVis);
 
   // ========================== S3 =============================
   fS3RingLogicals.clear();
@@ -75,8 +95,7 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   const G4double S3InnerRadius = fS3InnerRadius;
   const G4double S3OuterRadius = fS3OuterRadius;
   const G4double s3Thickness = fS3Thickness;
-  const G4double targetThickness = lifThickness + cThickness;
-  const G4double targetCenterZ = zoffset + 0.5 * targetThickness;
+  const G4double siThickness = fSiDeadLayerThickness;
   const G4double s3Z = targetCenterZ - fS3DistanceFromTargetCenter;
   const G4double ringWidth = (S3OuterRadius - S3InnerRadius) / S3RingCount;
   G4double siCenter = s3Z + s3Thickness / 2.0 + siThickness / 2.0; 
@@ -96,9 +115,9 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   auto *logicS3DeadLayer =
     new G4LogicalVolume(solidS3DeadLayer, Si, "s3DeadLayer_logic");
 
-logicS3DeadLayer->SetVisAttributes(deadLayerVis);
+  logicS3DeadLayer->SetVisAttributes(deadLayerVis);
 
-new G4PVPlacement(nullptr,
+  new G4PVPlacement(nullptr,
                   G4ThreeVector(0.0, 0.0, siCenter),
                   logicS3DeadLayer,
                   "s3DeadLayer_phys",
@@ -128,6 +147,16 @@ new G4PVPlacement(nullptr,
     fS3RingLogicals.push_back(logicRing);
   }
 
+  G4bool fUseTigressPositions = true; // false sets gamma-ray detectors to Griffin position
+
+  G4int fDetectorShieldSelect = 1 ; // Include suppressors by default.
+  G4double fDetectorRadialDistance = 1.*m; //  NEEDS SETTING CORRECTLY
+	G4int fExtensionSuppressorLocation = 0 ; // Back by default (Detector Forward)
+	G4int fHevimetSelector = 0 ; // Chooses whether or not to include a hevimet
+
+  //fTigress = new Tigress(fExtensionSuppressorLocation, fDetectorShieldSelect, fDetectorRadialDistance, fHevimetSelector); // Select Forward (0) or Back (1)
+  //fTigress->Build();
+
   return physWorld;
 }
 
@@ -139,4 +168,7 @@ void DetectorConstruction::ConstructSDandField() {
   for (auto *ringLogic : fS3RingLogicals) {
     ringLogic->SetSensitiveDetector(s3);
   }
+
+  // Add tigress
+
 }

@@ -8,7 +8,7 @@
 #include <vector>
 
 // The simulation has a prepare mode and a reaction mode to save computing time
-// Beam is sampled once and wirtten to beam.dat, reactions are simulated using the sampled beam file
+// Beam is sampled once and written to beam.dat, reactions are simulated using the sampled beam file
 
 // Beam properties: 
 struct BeamConfig {
@@ -25,7 +25,14 @@ struct ReconstructionConfig {
   G4double assumedBeamEnergyAtCenter = 64.179880978 * MeV; // calculate this assuming the beam reacts at the center of your target
 };
 
-enum class SimulationMode { Prepare, Reaction };
+// For simulating a radioactive source (e.g. 60Co)
+struct SourceConfig {
+  G4int z = 27;
+  G4int a = 60;
+  G4double ex = 0. * keV;
+};
+
+enum class SimulationMode { Prepare, Reaction, Source };
 
 // simulation input and outputs
 struct SimulationConfig {
@@ -38,8 +45,10 @@ struct SimulationConfig {
   G4double excitationEnergy = 11.5 * MeV;
   BeamConfig beam;
   ReconstructionConfig reconstruction;
-  // exlucded ring numbers (change if they are good in your experiment)
+  SourceConfig source;
+  // excluded ring numbers (change if they are good in your experiment)
   std::vector<G4int> excludedS3RingNumbers = {16, 17, 18};
+  G4bool includeGammas = true; // Gamma-ray cascade and Tigress will be included.  
 };
 
 extern SimulationMode gSimulationMode;

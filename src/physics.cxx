@@ -6,10 +6,16 @@ PhysicsList::PhysicsList(){
     
 
     RegisterPhysics(new G4EmStandardPhysics()); 
-    
+
+    G4NuclearLevelData::GetInstance()->AddPrivateData(12, 26, "../data/z12.a26.s2223"); // user-defined Photoevaporation file for compound of interest
+
+    G4DeexPrecoParameters *deex = G4NuclearLevelData::GetInstance()->GetParameters();
+    deex->SetCorrelatedGamma(true); // Enables angular correlation for gamma cascades
+
     RegisterPhysics(new G4IonPhysics());
     RegisterPhysics(new G4OpticalPhysics());
     RegisterPhysics(new G4DecayPhysics());
+    RegisterPhysics(new G4RadioactiveDecayPhysics());
     G4EmParameters::Instance()->SetBuildCSDARange(true);
 
 }

@@ -11,18 +11,19 @@
 #include <stdexcept>
 
 void EventAction::BeginRun() {
-  if (gSimulationMode != SimulationMode::Reaction) return;
-  Output::Open(fExitOut, gSimulationConfig.exitKinematicsFile);
-  fExitOut << "eventID,Ex_MeV,"
-           << "hasMg26Exit,Mg26_E_MeV,Mg26_theta_deg,Mg26_phi_deg,"
-           << "hasTritonExit,triton_E_MeV,triton_theta_deg,triton_phi_deg,"
-           << "triton_S3_ringID,triton_S3_edep_smeared_MeV,"
-           << "triton_E_reco_center_MeV,beam_E_center_MeV,"
-           << "nS3EnabledRingsHit,passesS3Selection\n";
-  Output::Check(fExitOut, gSimulationConfig.exitKinematicsFile);
-  Output::Open(fTransmissionOut, gSimulationConfig.transmissionFile);
-  fTransmissionOut << "energy_MeV,theta_spec_deg,phi_spec_deg\n";
-  Output::Check(fTransmissionOut, gSimulationConfig.transmissionFile);
+  if (gSimulationMode == SimulationMode::Reaction){
+    Output::Open(fExitOut, gSimulationConfig.exitKinematicsFile);
+    fExitOut << "eventID,Ex_MeV,"
+             << "hasMg26Exit,Mg26_E_MeV,Mg26_theta_deg,Mg26_phi_deg,"
+             << "hasTritonExit,triton_E_MeV,triton_theta_deg,triton_phi_deg,"
+             << "triton_S3_ringID,triton_S3_edep_smeared_MeV,"
+             << "triton_E_reco_center_MeV,beam_E_center_MeV,"
+             << "nS3EnabledRingsHit,passesS3Selection\n";
+    Output::Check(fExitOut, gSimulationConfig.exitKinematicsFile);
+    Output::Open(fTransmissionOut, gSimulationConfig.transmissionFile);
+    fTransmissionOut << "energy_MeV,theta_spec_deg,phi_spec_deg\n";
+    Output::Check(fTransmissionOut, gSimulationConfig.transmissionFile);
+  }
 }
 
 void EventAction::EndRun() {
@@ -59,48 +60,64 @@ void EventAction::StoreS3RingHit(G4int ringNumber, G4double smearedKineticEnergy
 }
 
 void EventAction::EndOfEventAction(const G4Event *event) {
-  if (gSimulationMode != SimulationMode::Reaction) return;
-  const bool passesS3Selection = fS3EnabledRingsHit == 1;
-  if (passesS3Selection != fGotS3Hit) {
-    throw std::logic_error("S3 multiplicity and selected hit disagree");
-  }
-  if (fRunAction) fRunAction->RecordS3Multiplicity(fS3EnabledRingsHit);
-  auto *man = G4AnalysisManager::Instance();
-  const auto &r = Analysis::Get().reaction;
-  man->FillNtupleIColumn(r.id, r.eventID, event->GetEventID());
-  man->FillNtupleDColumn(r.id, r.recoil.energy, fRecoilEnergy / MeV);
-  man->FillNtupleDColumn(r.id, r.recoil.theta, fRecoilTheta / deg);
-  man->FillNtupleDColumn(r.id, r.recoil.phi, fRecoilPhi / deg);
-  man->FillNtupleDColumn(r.id, r.triton.energy, fLightEnergy / MeV);
-  man->FillNtupleDColumn(r.id, r.triton.theta, fLightTheta / deg);
-  man->FillNtupleDColumn(r.id, r.triton.phi, fLightPhi / deg);
-  man->FillNtupleIColumn(r.id, r.hasRecoilExit, fGotMg);
-  man->FillNtupleIColumn(r.id, r.hasTritonExit, fHasTritonExit);
-  man->FillNtupleIColumn(r.id, r.enabledRingCount, fS3EnabledRingsHit);
-  man->FillNtupleIColumn(r.id, r.passesS3Selection, passesS3Selection);
-  man->AddNtupleRow(r.id);
+  if (gSimulationMode == SimulationMode::Reaction){
+    const bool passesS3Selection = fS3EnabledRingsHit == 1;
+    if (passesS3Selection != fGotS3Hit) {
+      throw std::logic_error("S3 multiplicity and selected hit disagree");
+    }
+    if (fRunAction) fRunAction->RecordS3Multiplicity(fS3EnabledRingsHit);
+    auto *man = G4AnalysisManager::Instance();
+    const auto &r = Analysis::Get().reaction;
+    man->FillNtupleIColumn(r.id, r.eventID, event->GetEventID());
+    man->FillNtupleDColumn(r.id, r.recoil.energy, fRecoilEnergy / MeV);
+    man->FillNtupleDColumn(r.id, r.recoil.theta, fRecoilTheta / deg);
+    man->FillNtupleDColumn(r.id, r.recoil.phi, fRecoilPhi / deg);
+    man->FillNtupleDColumn(r.id, r.triton.energy, fLightEnergy / MeV);
+    man->FillNtupleDColumn(r.id, r.triton.theta, fLightTheta / deg);
+    man->FillNtupleDColumn(r.id, r.triton.phi, fLightPhi / deg);
+    man->FillNtupleIColumn(r.id, r.hasRecoilExit, fGotMg);
+    man->FillNtupleIColumn(r.id, r.hasTritonExit, fHasTritonExit);
+    man->FillNtupleIColumn(r.id, r.enabledRingCount, fS3EnabledRingsHit);
+    man->FillNtupleIColumn(r.id, r.passesS3Selection, passesS3Selection);
+    man->AddNtupleRow(r.id);
 
-  fExitOut << event->GetEventID() << ',' << gSimulationConfig.excitationEnergy / MeV
-           << ',' << fGotMg << ',' << fRecoilEnergy / MeV << ',' << fRecoilTheta / deg
-           << ',' << fRecoilPhi / deg << ',' << fHasTritonExit << ',' << fLightEnergy / MeV
-           << ',' << fLightTheta / deg << ',' << fLightPhi / deg << ',';
-  if (fGotS3Hit) {
-    fExitOut << fS3RingNumber << ',' << fS3SmearedKineticEnergy / MeV << ','
-             << fTritonEnergyAtCenter / MeV << ',' << fBeamEnergyAtCenter / MeV;
-  } else {
-    fExitOut << "nan,nan,nan,nan";
-  }
-  fExitOut << ',' << fS3EnabledRingsHit << ',' << passesS3Selection << '\n';
-  Output::Check(fExitOut, gSimulationConfig.exitKinematicsFile);
+    fExitOut << event->GetEventID() << ',' << gSimulationConfig.excitationEnergy / MeV
+             << ',' << fGotMg << ',' << fRecoilEnergy / MeV << ',' << fRecoilTheta / deg
+             << ',' << fRecoilPhi / deg << ',' << fHasTritonExit << ',' << fLightEnergy / MeV
+             << ',' << fLightTheta / deg << ',' << fLightPhi / deg << ',';
+    if (fGotS3Hit) {
+      fExitOut << fS3RingNumber << ',' << fS3SmearedKineticEnergy / MeV << ','
+               << fTritonEnergyAtCenter / MeV << ',' << fBeamEnergyAtCenter / MeV;
+    } else {
+      fExitOut << "nan,nan,nan,nan";
+    }
+    fExitOut << ',' << fS3EnabledRingsHit << ',' << passesS3Selection << '\n';
+    Output::Check(fExitOut, gSimulationConfig.exitKinematicsFile);
 
-  if (fGotMg && fHasTritonExit && passesS3Selection) {
-    // These are projected recoil angles, not spherical theta and phi.
-    const auto thetaSpec = std::atan(std::tan(fRecoilTheta) * std::cos(fRecoilPhi));
-    const auto phiSpec = std::atan(std::tan(fRecoilTheta) * std::sin(fRecoilPhi));
-    fTransmissionOut << fRecoilEnergy / MeV << ',' << thetaSpec / deg << ','
-                     << phiSpec / deg << '\n';
-    Output::Check(fTransmissionOut, gSimulationConfig.transmissionFile);
+    if (fGotMg && fHasTritonExit && passesS3Selection) {
+      // These are projected recoil angles, not spherical theta and phi.
+      const auto thetaSpec = std::atan(std::tan(fRecoilTheta) * std::cos(fRecoilPhi));
+      const auto phiSpec = std::atan(std::tan(fRecoilTheta) * std::sin(fRecoilPhi));
+      fTransmissionOut << fRecoilEnergy / MeV << ',' << thetaSpec / deg << ','
+                       << phiSpec / deg << '\n';
+      Output::Check(fTransmissionOut, gSimulationConfig.transmissionFile);
+    }
   }
+  //else if(gSimulationMode == SimulationMode::Source){
+  //  const bool passesS3Selection = fS3EnabledRingsHit == 1;
+  //  if (passesS3Selection != fGotS3Hit) {
+  //    throw std::logic_error("S3 multiplicity and selected hit disagree");
+  //  }
+  //  if (fRunAction) fRunAction->RecordS3Multiplicity(fS3EnabledRingsHit);
+  //  auto *man = G4AnalysisManager::Instance();
+  //  const auto &sou = Analysis::Get().source;
+  //  man->FillNtupleIColumn(sou.id, sou.eventID, event->GetEventID());
+  //  man->FillNtupleIColumn(sou.id, sou.z, fSouZ);
+  //  man->FillNtupleIColumn(sou.id, sou.a, fSouA);
+  //  man->FillNtupleIColumn(sou.id, sou.q, fSouQ);
+  //  man->FillNtupleDColumn(sou.id, sou.ex, fSouEx);
+  //  man->AddNtupleRow(sou.id);
+  //}
 }
 
 void EventAction::StoreRecoil(G4double energy, G4double theta, G4double phi) {
@@ -115,4 +132,12 @@ void EventAction::StoreLightParticle(G4double energy, G4double theta, G4double p
   fLightEnergy = energy;
   fLightTheta = theta;
   fLightPhi = phi;
+}
+
+void EventAction::StoreSource(G4int z, G4int a, G4int q, G4double ex) {
+  fGotSource = true;
+  fSouZ = z;
+  fSouA = a;
+  fSouQ = q;
+  fSouEx = ex;
 }

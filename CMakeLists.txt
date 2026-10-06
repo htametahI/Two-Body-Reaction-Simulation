@@ -21,6 +21,7 @@ add_executable(sim
     src/run.cxx
     src/s3.cxx
     src/stepping.cxx
+    src/tigress.cxx
 )
 
 target_compile_features(sim PRIVATE cxx_std_17)

@@ -10,6 +10,7 @@
 #include "G4PVPlacement.hh"
 #include <vector>
 
+class Tigress;
 
 class DetectorConstruction : public G4VUserDetectorConstruction
 {
@@ -47,6 +48,8 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     G4double fS3OuterRadius = 0.0;
     G4double fS3Thickness = 0.0;
     G4double fS3DistanceFromTargetCenter = 0.0;
+
+    Tigress *fTigress = nullptr;
 
     virtual void ConstructSDandField() override; 
     

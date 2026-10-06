@@ -1,20 +1,27 @@
-#include "generator.hh"
-#include "analysis.hh"
-#include "output.hh"
 #include "G4ParticleGun.hh"
 #include "G4AnalysisManager.hh"
 #include "G4Event.hh"
 #include "G4Exception.hh"
 #include "G4IonTable.hh"
 #include "G4LorentzVector.hh"
+#include "G4RandomDirection.hh"
 #include "G4NucleiProperties.hh"
 #include "G4ParticleDefinition.hh"
 #include "G4ParticleTable.hh"
 #include "G4PhysicalConstants.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4ThreeVector.hh"
+#include "G4Fragment.hh"
+#include "G4FragmentVector.hh"
+#include "G4PhotonEvaporation.hh"
+
 #include "Randomize.hh"
+
+#include "generator.hh"
+#include "analysis.hh"
+#include "output.hh"
 #include "mode.hh"
+
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -25,20 +32,21 @@ void PrimaryGenerator::BeginRun(G4int requestedEvents) {
   fNextBeamState = 0;
   fBeamStates.clear();
   fDwba = {};
-  if (gSimulationMode != SimulationMode::Reaction) return;
-  fBeamStates = ReadBeamFile(gSimulationConfig.beamFile);
-  fDwba = ReadDwbaFile(gSimulationConfig.dwbaFile);
-  if (requestedEvents >= 0 && static_cast<std::size_t>(requestedEvents) > fBeamStates.size()) {
-    throw std::runtime_error("Requested more reaction events than rows in " +
-                             std::string(gSimulationConfig.beamFile));
+  if (gSimulationMode == SimulationMode::Reaction) {
+    fBeamStates = ReadBeamFile(gSimulationConfig.beamFile);
+    fDwba = ReadDwbaFile(gSimulationConfig.dwbaFile);
+    if (requestedEvents >= 0 && static_cast<std::size_t>(requestedEvents) > fBeamStates.size()) {
+      throw std::runtime_error("Requested more reaction events than rows in " +
+                               std::string(gSimulationConfig.beamFile));
+    }
+    Output::Open(fTruthOut, gSimulationConfig.truthKinematicsFile);
+    fTruthOut << "eventID,Ex_MeV,theta_cm_deg,phi_cm_deg,"
+              << "Mg26_E_MeV,Mg26_theta_deg,Mg26_phi_deg,"
+              << "triton_E_MeV,triton_theta_deg,triton_phi_deg,"
+              << "beamRowID,beam_E_MeV,beam_x_mm,beam_y_mm,beam_z_mm,"
+              << "beam_dirx,beam_diry,beam_dirz,depth_um\n";
+    Output::Check(fTruthOut, gSimulationConfig.truthKinematicsFile);
   }
-  Output::Open(fTruthOut, gSimulationConfig.truthKinematicsFile);
-  fTruthOut << "eventID,Ex_MeV,theta_cm_deg,phi_cm_deg,"
-            << "Mg26_E_MeV,Mg26_theta_deg,Mg26_phi_deg,"
-            << "triton_E_MeV,triton_theta_deg,triton_phi_deg,"
-            << "beamRowID,beam_E_MeV,beam_x_mm,beam_y_mm,beam_z_mm,"
-            << "beam_dirx,beam_diry,beam_dirz,depth_um\n";
-  Output::Check(fTruthOut, gSimulationConfig.truthKinematicsFile);
 }
 
 void PrimaryGenerator::EndRun() {
@@ -67,15 +75,28 @@ G4double PrimaryGenerator::SampleDWBA() const {
   return fDwba.theta[i - 1] + f * (fDwba.theta[i] - fDwba.theta[i - 1]);
 }
 
-PrimaryGenerator::PrimaryGenerator() : fParticleGun(new G4ParticleGun(1)) {}
+PrimaryGenerator::PrimaryGenerator() 
+  : fParticleGun(new G4ParticleGun(1)),
+   fPhotonEvaporation(std::make_unique<G4PhotonEvaporation>()) {
+    fPhotonEvaporation->SetICM(true); // internal conversion electrons
+  }
+
 PrimaryGenerator::~PrimaryGenerator() { delete fParticleGun; }
 
 // check for prepare or reaction mode, execute accordingly
 void PrimaryGenerator::GeneratePrimaries(G4Event *anEvent) {
   if (gSimulationMode == SimulationMode::Prepare) {
     GenerateBeam(anEvent);
-  } else {
+  } 
+  else if (gSimulationMode == SimulationMode::Reaction) {
     GenerateReaction(anEvent);
+  }
+  else if(gSimulationMode == SimulationMode::Source) { 
+    GenerateSource(anEvent);
+  }
+  else{
+    G4Exception("PrimaryGenerator::GeneratePrimaries", "SimulationMode",
+                FatalException, "No valid simulation mode provided to the generator.");
   }
 }
 
@@ -274,4 +295,72 @@ void PrimaryGenerator::GenerateReaction(G4Event *event) {
   fParticleGun->SetParticlePosition(vertex);
   fParticleGun->SetParticleMomentumDirection(p4.unit());
   fParticleGun->GeneratePrimaryVertex(event);
+
+  if(gSimulationConfig.includeGammas){
+    // Use G4PhotonEvaporation to simulate the 26Mg cascade from the true excitation state
+    // Need to consider recoil effect on 26Mg
+    // Also check lifetimes are handled (the 26Mg should emit the gamma-rays in transport through the target depending on velocity & lifetime)
+
+    G4Fragment excitedNucleus(A3, Z3, lv3);
+
+    // Perform the photoevaporation cascade break-up
+    //   Populates vector with gammas and conversion electrons
+    G4FragmentVector *products = fPhotonEvaporation->BreakItUp(excitedNucleus);
+
+    // Loop though the resulting cascade and "shoot" them as primary vertices
+    if(products){
+      for (G4Fragment *frag : *products){
+        const G4ParticleDefinition *partDef = frag->GetParticleDefinition();
+
+        // gammas and conversion electrons carry a particle definition
+        // the residual nucleus fragment does not, so skip it
+
+        if(partDef){
+          const G4LorentzVector &p5 = frag->GetMomentum();
+          const G4double kinE = p5.e() - partDef->GetPDGMass(); // gamma: mass = 0
+
+          // Set gun properties
+          fParticleGun->SetParticleDefinition(
+            G4ParticleTable::GetParticleTable()->FindParticle(partDef->GetParticleName())
+          );
+          fParticleGun->SetParticleCharge(partDef->GetPDGCharge());
+          fParticleGun->SetParticleEnergy(kinE);
+          fParticleGun->SetParticleMomentumDirection(p5.vect().unit());
+          fParticleGun->SetParticlePosition(vertex);
+
+          fParticleGun->GeneratePrimaryVertex(event);
+        }
+        delete frag;
+      }
+      delete products; 
+    }
+
+  }//end includeGammas
+
+
+}
+
+void PrimaryGenerator::GenerateSource(G4Event *event){
+  G4int Z = gSimulationConfig.source.z;
+  G4int A = gSimulationConfig.source.a;
+  G4double Ex = gSimulationConfig.source.ex * keV;
+
+  auto sourceIon = G4ParticleTable::GetParticleTable()->GetIonTable()->GetIon(Z, A, Ex);
+
+  G4ThreeVector vertex(0.*mm, 0.*mm, 0.*mm);
+
+  auto *analysis = G4AnalysisManager::Instance();
+  const auto &sou = Analysis::Get().source;
+  analysis->FillNtupleIColumn(sou.id, sou.eventID, event->GetEventID());
+  analysis->FillNtupleIColumn(sou.id, sou.z, Z);
+  analysis->FillNtupleIColumn(sou.id, sou.a, A);
+  analysis->FillNtupleDColumn(sou.id, sou.ex, Ex);
+
+  fParticleGun->SetParticleDefinition(sourceIon);
+  fParticleGun->SetParticleEnergy(0. * keV);
+  fParticleGun->SetParticleMomentumDirection(G4RandomDirection());
+  fParticleGun->SetParticlePosition(vertex);
+
+  fParticleGun->GeneratePrimaryVertex(event);
+
 }

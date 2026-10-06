@@ -115,128 +115,128 @@ void SteppingAction::EndRun() {
 }
 
 void SteppingAction::UserSteppingAction(const G4Step *step) {
-  // check if we are in prepare mode
+  // check if we are in reaction mode
   if (gSimulationMode == SimulationMode::Reaction) {
     FillTargetExitKinematics(step, fEventAction);
     return;
   }
-  if (gSimulationMode != SimulationMode::Prepare) {
-    return;
-  }
-  G4Track *track = step->GetTrack();
-  if (track->GetParentID() != 0) {
-    return;
-  }
-
-  // check if it is 22Ne
-  const G4ParticleDefinition *particle = track->GetDefinition();
-  if (particle->GetAtomicNumber() != 10 || particle->GetAtomicMass() != 22) {
-    return;
-  }
-
-  const G4Event *event = G4RunManager::GetRunManager()->GetCurrentEvent();
-  if (!event) {
-    return;
-  }
-
-  // Target:
-  // |        LiF       | C |
-  const G4int eventID = event->GetEventID();
-  if (eventID != fCurrentEventID) {
-    fCurrentEventID = eventID;
-    fWroteThisEvent = false;
-
-    const auto *detector = dynamic_cast<const DetectorConstruction *>(
-        G4RunManager::GetRunManager()->GetUserDetectorConstruction());
-    if (!detector) {
+  else if (gSimulationMode == SimulationMode::Prepare) {
+    G4Track *track = step->GetTrack();
+    if (track->GetParentID() != 0) {
       return;
     }
 
-    const G4double lifThickness = detector->GetLiFThickness();
-    const G4double lifFrontZ = detector->GetLiFFrontZ();
+    // check if it is 22Ne
+    const G4ParticleDefinition *particle = track->GetDefinition();
+    if (particle->GetAtomicNumber() != 10 || particle->GetAtomicMass() != 22) {
+      return;
+    }
 
-    // randomize reaction depth in LiF
-    fReactionDepth = lifThickness * G4UniformRand();
-    fReactionZ = lifFrontZ + fReactionDepth;
-  }
+    const G4Event *event = G4RunManager::GetRunManager()->GetCurrentEvent();
+    if (!event) {
+      return;
+    }
 
-  if (fWroteThisEvent) {
-    return;
-  }
+    // Target:
+    // |        LiF       | C |
+    const G4int eventID = event->GetEventID();
+    if (eventID != fCurrentEventID) {
+      fCurrentEventID = eventID;
+      fWroteThisEvent = false;
 
-  // check if the step has a begining or end, abort if not
-  G4StepPoint *pre = step->GetPreStepPoint();
-  G4StepPoint *post = step->GetPostStepPoint();
-  if (!pre || !post) {
-    return;
-  }
+      const auto *detector = dynamic_cast<const DetectorConstruction *>(
+          G4RunManager::GetRunManager()->GetUserDetectorConstruction());
+      if (!detector) {
+        return;
+      }
 
-  // check if the volumes are legal, abort if not
-  const G4VPhysicalVolume *preVolume = pre->GetPhysicalVolume();
-  const G4VPhysicalVolume *postVolume = post->GetPhysicalVolume();
-  if (!preVolume || !postVolume) {
-    return;
-  }
+      const G4double lifThickness = detector->GetLiFThickness();
+      const G4double lifFrontZ = detector->GetLiFFrontZ();
 
-  // we only care about the ones that cross LiF
-  const G4String preName = preVolume->GetLogicalVolume()->GetName();
-  const G4String postName = postVolume->GetLogicalVolume()->GetName();
-  const G4bool involvesLiF =
-      (preName == "LiF_logic" || postName == "LiF_logic");
-  if (!involvesLiF) {
-    return;
-  }
+      // randomize reaction depth in LiF
+      fReactionDepth = lifThickness * G4UniformRand();
+      fReactionZ = lifFrontZ + fReactionDepth;
+    }
 
-  const G4ThreeVector prePos = pre->GetPosition();
-  const G4ThreeVector postPos = post->GetPosition();
+    if (fWroteThisEvent) {
+      return;
+    }
 
-  const G4double z1 = prePos.z();
-  const G4double z2 = postPos.z();
+    // check if the step has a begining or end, abort if not
+    G4StepPoint *pre = step->GetPreStepPoint();
+    G4StepPoint *post = step->GetPostStepPoint();
+    if (!pre || !post) {
+      return;
+    }
 
-  // check if this step passed through the selected reaction depth
-  // if not, keep waiting
-  const G4bool crossesReactionZ = (z1 <= fReactionZ && fReactionZ <= z2) ||
-                                  (z2 <= fReactionZ && fReactionZ <= z1);
+    // check if the volumes are legal, abort if not
+    const G4VPhysicalVolume *preVolume = pre->GetPhysicalVolume();
+    const G4VPhysicalVolume *postVolume = post->GetPhysicalVolume();
+    if (!preVolume || !postVolume) {
+      return;
+    }
 
-  // avoid dividing by 0
-  if (!crossesReactionZ || std::fabs(z2 - z1) == 0.0) {
-    return;
-  }
+    // we only care about the ones that cross LiF
+    const G4String preName = preVolume->GetLogicalVolume()->GetName();
+    const G4String postName = postVolume->GetLogicalVolume()->GetName();
+    const G4bool involvesLiF =
+        (preName == "LiF_logic" || postName == "LiF_logic");
+    if (!involvesLiF) {
+      return;
+    }
 
-  // check where the reaction point lies
-  G4double fraction = (fReactionZ - z1) / (z2 - z1);
+    const G4ThreeVector prePos = pre->GetPosition();
+    const G4ThreeVector postPos = post->GetPosition();
 
-  // exactly at the pre-step
-  if (fraction < 0.0) {
-    fraction = 0.0;
-  }
+    const G4double z1 = prePos.z();
+    const G4double z2 = postPos.z();
 
-  // exactly at post-step
-  if (fraction > 1.0) {
-    fraction = 1.0;
-  }
+    // check if this step passed through the selected reaction depth
+    // if not, keep waiting
+    const G4bool crossesReactionZ = (z1 <= fReactionZ && fReactionZ <= z2) ||
+                                    (z2 <= fReactionZ && fReactionZ <= z1);
 
-  const G4ThreeVector pos = prePos + fraction * (postPos - prePos);
-  const G4double preEnergy = pre->GetKineticEnergy();
-  const G4double postEnergy = post->GetKineticEnergy();
-  // beam energy at reaction point:
-  const G4double energy = preEnergy + fraction * (postEnergy - preEnergy);
+    // avoid dividing by 0
+    if (!crossesReactionZ || std::fabs(z2 - z1) == 0.0) {
+      return;
+    }
 
-  G4ThreeVector dir =
-      pre->GetMomentumDirection() +
-      fraction * (post->GetMomentumDirection() - pre->GetMomentumDirection());
+    // check where the reaction point lies
+    G4double fraction = (fReactionZ - z1) / (z2 - z1);
 
-  // make dir a unit vectr
-  if (dir.mag2() > 0.0) {
-    dir = dir.unit();
-  }
+    // exactly at the pre-step
+    if (fraction < 0.0) {
+      fraction = 0.0;
+    }
 
-  fBeamOut << energy / MeV << " " << pos.x() / mm << " " << pos.y() / mm << " "
-       << pos.z() / mm << " " << dir.x() << " " << dir.y() << " " << dir.z()
-       << " " << fReactionDepth / um << "\n";
+    // exactly at post-step
+    if (fraction > 1.0) {
+      fraction = 1.0;
+    }
 
-  Output::Check(fBeamOut, gSimulationConfig.beamFile);
-  fWroteThisEvent = true;
+    const G4ThreeVector pos = prePos + fraction * (postPos - prePos);
+    const G4double preEnergy = pre->GetKineticEnergy();
+    const G4double postEnergy = post->GetKineticEnergy();
+    // beam energy at reaction point:
+    const G4double energy = preEnergy + fraction * (postEnergy - preEnergy);
 
-  G4EventManager::GetEventManager()->AbortCurrentEvent();
+    G4ThreeVector dir =
+        pre->GetMomentumDirection() +
+        fraction * (post->GetMomentumDirection() - pre->GetMomentumDirection());
+
+    // make dir a unit vectr
+    if (dir.mag2() > 0.0) {
+      dir = dir.unit();
+    }
+
+    fBeamOut << energy / MeV << " " << pos.x() / mm << " " << pos.y() / mm << " "
+         << pos.z() / mm << " " << dir.x() << " " << dir.y() << " " << dir.z()
+         << " " << fReactionDepth / um << "\n";
+
+    Output::Check(fBeamOut, gSimulationConfig.beamFile);
+    fWroteThisEvent = true;
+
+    G4EventManager::GetEventManager()->AbortCurrentEvent();
+  } // SimulationMode::Prepare
+
 }
