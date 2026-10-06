@@ -7,6 +7,7 @@
 #include "G4LogicalVolume.hh"
 #include "G4Box.hh"
 #include "G4Tubs.hh"
+#include "G4Sphere.hh"
 #include "G4PVPlacement.hh"
 #include <vector>
 
@@ -50,6 +51,16 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     G4double fS3DistanceFromTargetCenter = 0.0;
 
     Tigress *fTigress = nullptr;
+
+    // Target Chamber
+    G4String fVacuumChamberSphereMaterial;
+
+    G4double chamStartPhi = 0;
+    G4double chamEndPhi = 2*M_PI;
+    G4double chamStartTheta = 0;
+    G4double chamEndTheta = M_PI;
+    G4double fVacuumChamberInnerRadius;
+    G4double fVacuumChamberOuterRadius;
 
     virtual void ConstructSDandField() override; 
     

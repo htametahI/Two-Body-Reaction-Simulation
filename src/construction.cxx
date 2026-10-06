@@ -37,8 +37,6 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   // use near vaccum as world volume:
   G4Material *worldMat = nist->FindOrBuildMaterial("G4_Galactic");
 
-
-
   // world volume:
   G4double worldSize = 5.0 * m;
   G4Box *solidWorld = new G4Box("solidWorld", worldSize, worldSize, worldSize);
@@ -147,6 +145,8 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
     fS3RingLogicals.push_back(logicRing);
   }
 
+  // ========================== TIGRESS =============================
+
   G4bool fUseTigressPositions = true; // false sets gamma-ray detectors to Griffin position
 
   G4int fDetectorShieldSelect = 1 ; // Include suppressors by default.
@@ -156,6 +156,36 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
 
   //fTigress = new Tigress(fExtensionSuppressorLocation, fDetectorShieldSelect, fDetectorRadialDistance, fHevimetSelector); // Select Forward (0) or Back (1)
   //fTigress->Build();
+ 
+  // ========================== TARGET CHAMBER =============================
+  // Reference: Appratus8piVacuumChamber.cc from GrifinnCollaboration detectorSimulations_v10
+
+  G4VisAttributes* visAttCham = new G4VisAttributes(G4Colour(0.4,0.2,1.0));
+  visAttCham->SetVisibility(true);
+
+  chamStartPhi = 0;
+  chamEndPhi = 2*M_PI;
+
+  chamStartTheta = 0;
+  chamEndTheta = M_PI;
+  
+  fVacuumChamberInnerRadius = 70. * mm; // Needs CORRECTING to suppressed value
+  fVacuumChamberOuterRadius = 75. * mm; // Needs CORRECTING to suppressed value
+
+  fVacuumChamberSphereMaterial = "G4_Al"; // Needs CORRECTING to suppressed value
+
+  G4Sphere* fVacuumChamberSphere = new G4Sphere("VacuumChamberSphere",  fVacuumChamberInnerRadius, fVacuumChamberOuterRadius, chamStartPhi, chamEndPhi, chamStartTheta, chamEndTheta);
+  G4Material* vacuumChamberSphereMat = nist->FindOrBuildMaterial(fVacuumChamberSphereMaterial);
+
+  G4LogicalVolume* fVacuumChamberSphereLog = new G4LogicalVolume(fVacuumChamberSphere, vacuumChamberSphereMat, "VacuumChamberSphereLog", 0, 0, 0);
+  fVacuumChamberSphereLog->SetVisAttributes(visAttCham);
+
+  G4double chamZPosition;
+  chamZPosition = 0.0;
+  G4ThreeVector move(0, 0, chamZPosition);
+  // Establish physical volumes
+  G4VPhysicalVolume* fVacuumChamberSpherePhys = new G4PVPlacement(0, move, fVacuumChamberSphereLog, "VacuumChamberSpherePhys", logicWorld, false, 0);
+
 
   return physWorld;
 }
