@@ -3,8 +3,8 @@
 // https://github.com/GRIFFINCollaboration/detectorSimulations_v10/blob/main/include/DetectionSystemGriffin.hh
 //
 
-#ifndef TIGRESS_HH
-#define TIGRESS_HH 
+#ifndef DETECTIONSYSTEMGRIFFIN_HH
+#define DETECTIONSYSTEMGRIFFIN_HH 
 
 #include "G4SubtractionSolid.hh"
 #include "G4UnionSolid.hh"
@@ -18,11 +18,11 @@
 #include "G4VUserDetectorConstruction.hh"
 #include "globals.hh"
 
-class Tigress
+class DetectionSystemGriffin
 {
 public:
-    Tigress(G4int sel, G4int suppSwitch, G4double detRad, G4int hevimetSel );
-    ~Tigress();
+    DetectionSystemGriffin(G4int sel, G4int suppSwitch, G4double detRad, G4int hevimetSel );
+    ~DetectionSystemGriffin();
 
     void Build() ;
     // For detector specific dead layers
@@ -30,6 +30,10 @@ public:
 
     void BuildEverythingButCrystals(G4int det);
     G4double GetCrystalDistanceFromOrigin() {return fCrystalDistFromOrigin;}
+
+    G4LogicalVolume* GetCrystalLogical(G4int cry) const { return fCrystalLog[cry]; }
+
+    const std::vector<G4LogicalVolume*>& GetSuppressorLogicals() const { return fSuppressorLogicals; }
 
     G4double TransX(G4double x, G4double y, G4double z, G4double theta, G4double phi);
     G4double TransY(G4double x, G4double y, G4double z, G4double theta, G4double phi);
@@ -261,6 +265,9 @@ private:
     // Logical volumes
     G4LogicalVolume* fAirBoxLog;
 
+    // Logical volume for active crystals
+    G4LogicalVolume* fCrystalLog[4] = {nullptr, nullptr, nullptr, nullptr};
+
     // methods to construct all of the components of the detector
     void ConstructNewSuppressorCasingWithShells(G4int det);
     void BuildelectrodeMatElectrodes();
@@ -403,6 +410,9 @@ private:
     G4SubtractionSolid* ShellForBackSuppressorQuarter();
     G4SubtractionSolid* ShellForFrontSlantSuppressor(G4String sidePosition) ;
     G4SubtractionSolid* ShellForSuppressorExtension(G4String sidePosition);
+
+    // Logical volume for ConstructNewSuppressorCasingWithShells
+    std::vector<G4LogicalVolume*> fSuppressorLogicals;
 
     //internal methods for ConstructNewHeavyMet()
     G4SubtractionSolid* NewHeavyMet();

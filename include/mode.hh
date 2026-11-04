@@ -9,6 +9,7 @@
 
 // The simulation has a prepare mode and a reaction mode to save computing time
 // Beam is sampled once and written to beam.dat, reactions are simulated using the sampled beam file
+// Alternatively a radioactive source can be simulated at the target position
 
 // Beam properties: 
 struct BeamConfig {

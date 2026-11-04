@@ -20,8 +20,13 @@ add_executable(sim
     src/reconstruction.cxx
     src/run.cxx
     src/s3.cxx
+    src/tig.cxx
+    src/tigbgo.cxx
     src/stepping.cxx
-    src/tigress.cxx
+    src/Apparatus8piVacuumChamber.cxx
+    src/DetectionSystemGriffin.cxx
+    src/DetectorConstructionSuppressed.cc
+    src/DetectionSystemGriffinSuppressed.cc
 )
 
 target_compile_features(sim PRIVATE cxx_std_17)

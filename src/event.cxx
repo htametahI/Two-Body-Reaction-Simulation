@@ -59,13 +59,20 @@ void EventAction::StoreS3RingHit(G4int ringNumber, G4double smearedKineticEnergy
   fBeamEnergyAtCenter = beamEnergyAtCenter;
 }
 
+void EventAction::StoreTigMultiplicity(G4int crystalCount) {
+  fTigCrystalsHit = crystalCount;
+}
+
 void EventAction::EndOfEventAction(const G4Event *event) {
   if (gSimulationMode == SimulationMode::Reaction){
     const bool passesS3Selection = fS3EnabledRingsHit == 1;
     if (passesS3Selection != fGotS3Hit) {
       throw std::logic_error("S3 multiplicity and selected hit disagree");
     }
-    if (fRunAction) fRunAction->RecordS3Multiplicity(fS3EnabledRingsHit);
+    if (fRunAction){ 
+      fRunAction->RecordS3Multiplicity(fS3EnabledRingsHit);
+      fRunAction->RecordTigMultiplicity(fTigCrystalsHit);
+    }
     auto *man = G4AnalysisManager::Instance();
     const auto &r = Analysis::Get().reaction;
     man->FillNtupleIColumn(r.id, r.eventID, event->GetEventID());

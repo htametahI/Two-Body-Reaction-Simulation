@@ -66,8 +66,23 @@ namespace Analysis {
     man->FinishNtuple(s.id);
 
     auto &t = schema.tig;
-    t.id = man->CreateNtuple("Tigress", "Tigress hits");
+    t.id = man->CreateNtuple("Tig", "Tigress hits");
     t.eventID = man->CreateNtupleIColumn(t.id, "eventID");
+    t.detNum = man->CreateNtupleIColumn(t.id, "detNum");
+    t.cryNum = man->CreateNtupleIColumn(t.id, "cryNum");
+    t.depositedEnergy = man->CreateNtupleDColumn(t.id, "edep_MeV");
+    t.time = man->CreateNtupleDColumn(t.id, "t_ns");
+    t.theta = man->CreateNtupleDColumn(t.id, "theta_deg");
+    t.phi = man->CreateNtupleDColumn(t.id, "phi_deg");
+    man->FinishNtuple(t.id);
+
+    auto &b = schema.bgo;
+    b.id = man->CreateNtuple("TigBGO", "BGO suppressor hits per clover");
+    b.eventID = man->CreateNtupleIColumn(b.id, "eventID");
+    b.detNum = man->CreateNtupleIColumn(b.id, "detNum");
+    b.depositedEnergy = man->CreateNtupleDColumn(b.id, "edep_MeV");
+    b.time = man->CreateNtupleDColumn(b.id, "t_ns");
+    
     man->FinishNtuple(t.id);
   }
 }

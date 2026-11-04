@@ -46,6 +46,11 @@ void RunAction::RecordS3Multiplicity(int enabledRingCount) {
   ++fS3Counts[enabledRingCount == 0 ? 0 : enabledRingCount == 1 ? 1 : 2];
 }
 
+void RunAction::RecordTigMultiplicity(int enabledCrystalCount) {
+  if (enabledCrystalCount < 0) throw std::logic_error("Negative Tigress multiplicity");
+  ++fTigCounts[enabledCrystalCount == 0 ? 0 : enabledCrystalCount == 1 ? 1 : 2];
+}
+
 void RunAction::BeginOfRunAction(const G4Run *run) {
   ValidateSimulationConfig();
   fS3Counts.fill(0);

@@ -87,7 +87,7 @@ int main(int argc, char **argv) {
 
     if (seedSet && !randomState.empty()) throw std::runtime_error("Choose either --seed or --rng-state");
     const std::string command = args.empty() ? "" : args.front();
-    G4int events = 1000;
+    G4int events = 1; // 1000
 
     if (command == "--reaction") {
       if (args.size() != 4 && args.size() != 5 && args.size() != 6) throw std::runtime_error("--reaction requires DWBA Ex_MeV OUTPUT.root [nEvents] [--include-gammas]");
@@ -145,6 +145,11 @@ int main(int argc, char **argv) {
     } 
     else if (command == "--vis") {
       //if (args.size() != 1) throw std::runtime_error("--vis accepts no positional arguments");
+      for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "reaction") gSimulationMode = SimulationMode::Reaction;
+        else if (arg == "source") gSimulationMode = SimulationMode::Source;
+      }
     } 
     else if (!command.empty() && (command.front() == '-' || args.size() != 1)) {
       throw std::runtime_error("Unknown command or extra arguments: " + command);

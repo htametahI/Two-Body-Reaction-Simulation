@@ -39,20 +39,18 @@
 
 #include "G4SystemOfUnits.hh" // new version geant4.10 requires units
 
-#include "tigress.hh"
+#include "DetectionSystemGriffin.hh"
 
 
 ///////////////////////////////////////////////////////////////////////
-// The ::Tigress constructor instatiates all the
+// The ::DetectionSystemGriffin constructor instatiates all the
 // Logical and Physical Volumes used in the detector geometery (found
 // in our local files as it contains NDA-protected info), and the
-// ::~Tigress destructor deletes them from the stack
+// ::~DetectionSystemGriffin destructor deletes them from the stack
 // when they go out of scope
 ///////////////////////////////////////////////////////////////////////
 
-Tigress::Tigress(G4int sel, G4int suppSwitch, G4double detRad, G4int hevimetSel ){}
-
-Tigress::~Tigress() {
+DetectionSystemGriffin::~DetectionSystemGriffin() {
 	// LogicalVolumes in ConstructNewHeavyMet
 	delete fHevimetLog;
 
@@ -120,13 +118,13 @@ Tigress::~Tigress() {
 	delete fLeftBentPieceLog;
 	delete fRightBentPieceLog;
 	delete fFrontFaceLog;
-}// end ::~Tigress
+}// end ::~DetectionSystemGriffin
 
 ///////////////////////////////////////////////////////////////////////
-// ConstructTigress builds the Tigress
+// ConstructDetectionSystemGriffin builds the DetectionSystemGriffin
 // at the origin
 ///////////////////////////////////////////////////////////////////////
-void Tigress::Build() {
+void DetectionSystemGriffin::Build() {
 
 	fSurfCheck = true;
 	G4int det = 1;
@@ -136,19 +134,19 @@ void Tigress::Build() {
 }//end ::Build
 
 /// These functions describe a rotation of coordinates x,y,z by theta around the y-axis and then by phi around the z-axis
-G4double Tigress::TransX(G4double x, G4double y, G4double z, G4double theta, G4double phi) {
+G4double DetectionSystemGriffin::TransX(G4double x, G4double y, G4double z, G4double theta, G4double phi) {
 	return (x*cos(theta)+z*sin(theta))*cos(phi)-y*sin(phi);
 }
 
-G4double Tigress::TransY(G4double x, G4double y, G4double z, G4double theta, G4double phi) {
+G4double DetectionSystemGriffin::TransY(G4double x, G4double y, G4double z, G4double theta, G4double phi) {
 	return (x*cos(theta)+z*sin(theta))*sin(phi)+y*cos(phi);
 }
 
-G4double Tigress::TransZ(G4double x, G4double z, G4double theta) {
+G4double DetectionSystemGriffin::TransZ(G4double x, G4double z, G4double theta) {
 	return -x*sin(theta)+z*cos(theta);
 }
 
-G4int Tigress::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int detectorNumber, G4int positionNumber, G4bool posTigress) {
+G4int DetectionSystemGriffin::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int detectorNumber, G4int positionNumber, G4bool posTigress) {
 	if(expHallLog == nullptr) {
 		G4cerr<<__PRETTY_FUNCTION__<<": expHallLog == nullptr!"<<std::endl;
 		exit(1);
@@ -188,14 +186,14 @@ G4int Tigress::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int det
 	y = 0;
 	z = distFromOriginDet;
 
-	G4ThreeVector move(Tigress::TransX(x,y,z,theta,phi), Tigress::TransY(x,y,z,theta,phi), Tigress::TransZ(x,z,theta));
+	G4ThreeVector move(DetectionSystemGriffin::TransX(x,y,z,theta,phi), DetectionSystemGriffin::TransY(x,y,z,theta,phi), DetectionSystemGriffin::TransZ(x,z,theta));
 	// general note: MakeImprint first rotates, then translates
 	fAssembly->MakeImprint(expHallLog, move, rotate, 0, fSurfCheck);
 	fBackAndSideSuppressorShellAssembly->MakeImprint(expHallLog, move, rotate, 0, fSurfCheck);
 
 	z = distFromOrigin ; // This isolates the motion of the extension suppressors from the rest of the suppressors.
 
-	move = G4ThreeVector(Tigress::TransX(x,y,z,theta,phi), Tigress::TransY(x,y,z,theta,phi), Tigress::TransZ(x,z,theta));
+	move = G4ThreeVector(DetectionSystemGriffin::TransX(x,y,z,theta,phi), DetectionSystemGriffin::TransY(x,y,z,theta,phi), DetectionSystemGriffin::TransZ(x,z,theta));
 
 	fExtensionSuppressorShellAssembly->MakeImprint(expHallLog, move, rotate, 0, fSurfCheck);
 	fHevimetAssembly->MakeImprint(expHallLog, move, rotate, 0, fSurfCheck) ;
@@ -223,7 +221,7 @@ G4int Tigress::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int det
 			y = -y0*pow(-1, floor((i+2)/2));
 			z = z0;
 
-			moveBackQuarterSuppressor[i] = G4ThreeVector(Tigress::TransX(x,y,z,theta,phi),Tigress::TransY(x,y,z,theta,phi),Tigress::TransZ(x,z,theta));
+			moveBackQuarterSuppressor[i] = G4ThreeVector(DetectionSystemGriffin::TransX(x,y,z,theta,phi),DetectionSystemGriffin::TransY(x,y,z,theta,phi),DetectionSystemGriffin::TransZ(x,z,theta));
 
 			fSuppressorBackAssembly->MakeImprint(expHallLog, moveBackQuarterSuppressor[i], rotateBackQuarterSuppressor[i], fCopyNumber++, fSurfCheck);
 		}
@@ -289,7 +287,7 @@ G4int Tigress::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int det
 			y = -x0*sin((i-1)*M_PI/2.0) + y0*cos((i-1)*M_PI/2);
 			z = z0;
 
-			moveInnerSuppressor[i*2] = G4ThreeVector(Tigress::TransX(x,y,z,theta,phi),Tigress::TransY(x,y,z,theta,phi),Tigress::TransZ(x,z,theta));
+			moveInnerSuppressor[i*2] = G4ThreeVector(DetectionSystemGriffin::TransX(x,y,z,theta,phi),DetectionSystemGriffin::TransY(x,y,z,theta,phi),DetectionSystemGriffin::TransZ(x,z,theta));
 
 			fRightSuppressorCasingAssembly->MakeImprint(expHallLog, moveInnerSuppressor[2*i], rotateSideSuppressor[2*i], fCopyNumber++, fSurfCheck);
 
@@ -304,7 +302,7 @@ G4int Tigress::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int det
 			y = x0*cos(i*M_PI/2.0) - y0*sin(i*M_PI/2);
 			z = z0;
 
-			moveInnerSuppressor[i*2+1] = G4ThreeVector(Tigress::TransX(x,y,z,theta,phi),Tigress::TransY(x,y,z,theta,phi),Tigress::TransZ(x,z,theta));
+			moveInnerSuppressor[i*2+1] = G4ThreeVector(DetectionSystemGriffin::TransX(x,y,z,theta,phi),DetectionSystemGriffin::TransY(x,y,z,theta,phi),DetectionSystemGriffin::TransZ(x,z,theta));
 
 			fLeftSuppressorCasingAssembly->MakeImprint(expHallLog, moveInnerSuppressor[2*i+1], rotateSideSuppressor[2*i+1], fCopyNumberTwo++, fSurfCheck);
 		}
@@ -370,7 +368,7 @@ G4int Tigress::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int det
 			y = -x0*sin((i-1)*M_PI/2.0) + y0*cos((i-1)*M_PI/2);
 			z = z0;
 
-			moveInnerExtension[2*i] = G4ThreeVector(Tigress::TransX(x,y,z,theta,phi),Tigress::TransY(x,y,z,theta,phi),Tigress::TransZ(x,z,theta));
+			moveInnerExtension[2*i] = G4ThreeVector(DetectionSystemGriffin::TransX(x,y,z,theta,phi),DetectionSystemGriffin::TransY(x,y,z,theta,phi),DetectionSystemGriffin::TransZ(x,z,theta));
 			fRightSuppressorExtensionAssembly->MakeImprint(expHallLog, moveInnerExtension[2*i], rotateExtension[2*i], fCopyNumber++, fSurfCheck);
 
 			rotateExtension[2*i+1] = new G4RotationMatrix;
@@ -385,7 +383,7 @@ G4int Tigress::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int det
 			y = x0*cos(i*M_PI/2.0) - y0*sin(i*M_PI/2);
 			z = z0;
 
-			moveInnerExtension[2*i+1] = G4ThreeVector(Tigress::TransX(x,y,z,theta,phi),Tigress::TransY(x,y,z,theta,phi),Tigress::TransZ(x,z,theta));
+			moveInnerExtension[2*i+1] = G4ThreeVector(DetectionSystemGriffin::TransX(x,y,z,theta,phi),DetectionSystemGriffin::TransY(x,y,z,theta,phi),DetectionSystemGriffin::TransZ(x,z,theta));
 			fLeftSuppressorExtensionAssembly->MakeImprint(expHallLog, moveInnerExtension[2*i+1], rotateExtension[2*i+1], fCopyNumberTwo++, fSurfCheck);
 		}
 
@@ -410,7 +408,7 @@ G4int Tigress::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int det
 			y = -x0*sin((i-1)*M_PI/2.0) + y0*cos((i-1)*M_PI/2);
 			z = z0;
 
-			moveInnerExtension[2*i] = G4ThreeVector(Tigress::TransX(x,y,z,theta,phi),Tigress::TransY(x,y,z,theta,phi),Tigress::TransZ(x,z,theta));
+			moveInnerExtension[2*i] = G4ThreeVector(DetectionSystemGriffin::TransX(x,y,z,theta,phi),DetectionSystemGriffin::TransY(x,y,z,theta,phi),DetectionSystemGriffin::TransZ(x,z,theta));
 			fRightSuppressorExtensionAssembly->MakeImprint(expHallLog, moveInnerExtension[2*i], rotateExtension[2*i], fCopyNumber++, fSurfCheck);
 
 			rotateExtension[2*i+1] = new G4RotationMatrix;
@@ -425,7 +423,7 @@ G4int Tigress::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int det
 			y = x0*cos(i*M_PI/2.0) - y0*sin(i*M_PI/2);
 			z = z0;
 
-			moveInnerExtension[2*i+1] = G4ThreeVector(Tigress::TransX(x,y,z,theta,phi),Tigress::TransY(x,y,z,theta,phi),Tigress::TransZ(x,z,theta));
+			moveInnerExtension[2*i+1] = G4ThreeVector(DetectionSystemGriffin::TransX(x,y,z,theta,phi),DetectionSystemGriffin::TransY(x,y,z,theta,phi),DetectionSystemGriffin::TransZ(x,z,theta));
 			fLeftSuppressorExtensionAssembly->MakeImprint(expHallLog, moveInnerExtension[2*i+1], rotateExtension[2*i+1], fCopyNumberTwo++, fSurfCheck);
 		}
 
@@ -433,7 +431,7 @@ G4int Tigress::PlaceEverythingButCrystals(G4LogicalVolume* expHallLog, G4int det
 	return 1;
 } // End PlaceEverythingButCrystals
 
-G4int Tigress::PlaceDeadLayerSpecificCrystal(G4LogicalVolume* expHallLog, G4int detectorNumber, G4int positionNumber, G4bool posTigress) {
+G4int DetectionSystemGriffin::PlaceDeadLayerSpecificCrystal(G4LogicalVolume* expHallLog, G4int detectorNumber, G4int positionNumber, G4bool posTigress) {
 
 	G4double theta  = fCoords[positionNumber][0]*deg;
 	G4double phi    = fCoords[positionNumber][1]*deg;
@@ -456,7 +454,7 @@ G4int Tigress::PlaceDeadLayerSpecificCrystal(G4LogicalVolume* expHallLog, G4int 
 	G4int i;
 
 	// positioning
-	G4double distFromOriginDet = fAirBoxBackLengthDet/2.0 +fAirBoxFrontLengthDet + fNewRhombiRadiusDet;
+	G4double distFromOriginDet = fAirBoxBackLengthDet/2.0 + fAirBoxFrontLengthDet + fNewRhombiRadiusDet;
 
 	x0 = (fGermaniumWidth + fGermaniumSeparation)/2.0;
 	y0 = (fGermaniumWidth + fGermaniumSeparation)/2.0;
@@ -483,7 +481,7 @@ G4int Tigress::PlaceDeadLayerSpecificCrystal(G4LogicalVolume* expHallLog, G4int 
 		y = -y0*pow(-1, floor((i+2)/2));
 		z = z0;
 
-		moveGermanium[i] = G4ThreeVector(Tigress::TransX(x,y,z,theta,phi), Tigress::TransY(x,y,z,theta,phi), Tigress::TransZ(x,z,theta));
+		moveGermanium[i] = G4ThreeVector(DetectionSystemGriffin::TransX(x,y,z,theta,phi), DetectionSystemGriffin::TransY(x,y,z,theta,phi), DetectionSystemGriffin::TransZ(x,z,theta));
 
 		fGermaniumAssemblyCry[i]->MakeImprint(expHallLog, moveGermanium[i], rotateGermanium[i], fCopyNumber++, fSurfCheck);
 	}
@@ -499,7 +497,7 @@ G4int Tigress::PlaceDeadLayerSpecificCrystal(G4LogicalVolume* expHallLog, G4int 
 ///////////////////////////////////////////////////////////////////////
 // BuildOneDetector()
 ///////////////////////////////////////////////////////////////////////
-void Tigress::BuildOneDetector(G4int det) {
+void DetectionSystemGriffin::BuildOneDetector(G4int det) {
 	// Build assembly volumes
 	// Holds all pieces that are not a detector (ie. the can, nitrogen tank, cold finger, electrodes, etc.)
 	fAssembly                           = new G4AssemblyVolume();
@@ -553,7 +551,7 @@ void Tigress::BuildOneDetector(G4int det) {
 
 } // end BuildOneDetector()
 
-void Tigress::BuildEverythingButCrystals(G4int det) {
+void DetectionSystemGriffin::BuildEverythingButCrystals(G4int det) {
 	// Build assembly volumes
 	fAssembly                           = new G4AssemblyVolume();
 	fLeftSuppressorCasingAssembly       = new G4AssemblyVolume();
@@ -594,7 +592,7 @@ void Tigress::BuildEverythingButCrystals(G4int det) {
 } // end BuildEverythingButCrystals()
 
 
-void Tigress::BuildDeadLayerSpecificCrystal(G4int det) {
+void DetectionSystemGriffin::BuildDeadLayerSpecificCrystal(G4int det) {
 	fGermaniumAssemblyCry[0] = new G4AssemblyVolume();
 	fGermaniumAssemblyCry[1] = new G4AssemblyVolume();
 	fGermaniumAssemblyCry[2] = new G4AssemblyVolume();
@@ -609,7 +607,7 @@ void Tigress::BuildDeadLayerSpecificCrystal(G4int det) {
 ///////////////////////////////////////////////////////////////////////
 // ConstructComplexDetectorBlock builds four quarters of germanium
 ///////////////////////////////////////////////////////////////////////
-void Tigress::ConstructComplexDetectorBlock() {
+void DetectionSystemGriffin::ConstructComplexDetectorBlock() {
   G4NistManager *nist = G4NistManager::Instance();
   G4Material* materialGe = nist->FindOrBuildMaterial("G4_Ge");
 	if(!materialGe) {
@@ -664,7 +662,7 @@ void Tigress::ConstructComplexDetectorBlock() {
 // ConstructComplexDetectorBlockWithDeadLayer builds four quarters of
 // germanium, with dead layers
 ///////////////////////////////////////////////////////////////////////
-void Tigress::ConstructComplexDetectorBlockWithDeadLayer() {
+void DetectionSystemGriffin::ConstructComplexDetectorBlockWithDeadLayer() {
 	G4NistManager *nist = G4NistManager::Instance();
   G4Material* materialGe = nist->FindOrBuildMaterial("G4_Ge");
 	if(!materialGe) {
@@ -691,6 +689,9 @@ void Tigress::ConstructComplexDetectorBlockWithDeadLayer() {
 
 	G4SubtractionSolid* detector1 = QuarterDetector();
 
+	//////////
+	//
+	// Need this logical volume to pass to construction SDAndField
 	fGermaniumBlock1Log = new G4LogicalVolume(detector1, materialGe, "germaniumBlock1Log", 0, 0, 0);
 	fGermaniumBlock1Log->SetVisAttributes(germaniumBlock1VisAtt);
 
@@ -757,7 +758,7 @@ void Tigress::ConstructComplexDetectorBlockWithDeadLayer() {
 
 }//end ::ConstructComplexDetectorBlockWithDeadLayer
 
-void Tigress::ConstructComplexDetectorBlockWithDetectorSpecificDeadLayer(G4int det, G4int cry) {
+void DetectionSystemGriffin::ConstructComplexDetectorBlockWithDetectorSpecificDeadLayer(G4int det, G4int cry) {
 	G4String strdet = G4UIcommand::ConvertToString(det);
 	G4String strcry = G4UIcommand::ConvertToString(cry);
 
@@ -791,6 +792,7 @@ void Tigress::ConstructComplexDetectorBlockWithDetectorSpecificDeadLayer(G4int d
 
 	fGermaniumBlock1Log = new G4LogicalVolume(detector1, materialGe, germaniumBlock1Name, 0, 0, 0);
 	fGermaniumBlock1Log->SetVisAttributes(germaniumBlock1VisAtt);
+	fCrystalLog[cry] = fGermaniumBlock1Log;
 
 	fGermaniumAssemblyCry[cry]->AddPlacedVolume(fGermaniumBlock1Log, fMoveNull, fRotateNull);
 
@@ -859,7 +861,7 @@ void Tigress::ConstructComplexDetectorBlockWithDetectorSpecificDeadLayer(G4int d
 // Builds a layer of electrodeMat between germanium crystals to
 // approximate electrodes, etc. that Eurisys won't tell us
 ///////////////////////////////////////////////////////////////////////
-void Tigress::BuildelectrodeMatElectrodes() {
+void DetectionSystemGriffin::BuildelectrodeMatElectrodes() {
 
 	G4Material* electrodeMat = G4Material::GetMaterial(fElectrodeMaterial);
 	if(!electrodeMat) {
@@ -910,7 +912,7 @@ void Tigress::BuildelectrodeMatElectrodes() {
 // and liquid nitrogen tank. Since the can's face is built first,
 // everything else is placed relative to it
 ///////////////////////////////////////////////////////////////////////
-void Tigress::ConstructDetector()  {
+void DetectionSystemGriffin::ConstructDetector()  {
 
 	G4double x0, y0, z0, yMov, zMov;
 	G4int i;
@@ -1231,7 +1233,7 @@ void Tigress::ConstructDetector()  {
 // cold plate. The finger extends to the Liquid Nitrogen tank, while
 // the plate is always the same distance from the back of the germanium
 ///////////////////////////////////////////////////////////////////////
-void Tigress::ConstructColdFinger() {
+void DetectionSystemGriffin::ConstructColdFinger() {
 
 	G4Material* materialAir = G4Material::GetMaterial("Air");
 	if(!materialAir) {
@@ -1483,7 +1485,7 @@ void Tigress::ConstructColdFinger() {
 ///////////////////////////////////////////////////////////////////////
 // methods used in ConstructColdFinger()
 ///////////////////////////////////////////////////////////////////////
-G4Box* Tigress::EndPlate() {
+G4Box* DetectionSystemGriffin::EndPlate() {
 	G4double halfThicknessX = fColdFingerEndPlateThickness/2.0;
 	G4double halfLengthY = fGermaniumWidth;  //Since it must cover the back of the detector
 	G4double halfLengthZ = halfLengthY;  //Since it is symmetric
@@ -1494,7 +1496,7 @@ G4Box* Tigress::EndPlate() {
 }//end ::endPlate
 
 
-G4Tubs* Tigress::Finger() {
+G4Tubs* DetectionSystemGriffin::Finger() {
 	G4double innerRadius = 0.0*cm;
 	G4double outerRadius = fColdFingerRadius;
 	G4double halfLengthZ = (fColdFingerLength
@@ -1508,7 +1510,7 @@ G4Tubs* Tigress::Finger() {
 }//end ::finger
 
 
-G4SubtractionSolid* Tigress::ExtraColdBlock() {
+G4SubtractionSolid* DetectionSystemGriffin::ExtraColdBlock() {
 	G4double halfWidthX = fGermaniumWidth;
 	G4double halfWidthY = halfWidthX;
 	G4double halfThicknessZ = fExtraBlockThickness/2.0;
@@ -1559,7 +1561,7 @@ G4SubtractionSolid* Tigress::ExtraColdBlock() {
 }//end ::extraColdBlock
 
 
-G4Trd* Tigress::TrianglePost() {
+G4Trd* DetectionSystemGriffin::TrianglePost() {
 	// Calculations that are also done in ConstructColdFinger for positioning
 	// First, find how far from the centre to place the tips of the triangles
 	G4double distanceOfTheTip   = fGermaniumSeparation/2.0
@@ -1594,7 +1596,7 @@ G4Trd* Tigress::TrianglePost() {
 }//end ::trianglePost
 
 
-G4Tubs* Tigress::AirHole() {
+G4Tubs* DetectionSystemGriffin::AirHole() {
 	G4double innerRadius = 0.0*cm;
 	G4double outerRadius = fFetAirHoleRadius;
 	G4double halfLengthZ = fColdFingerEndPlateThickness/2.0;
@@ -1607,7 +1609,7 @@ G4Tubs* Tigress::AirHole() {
 	return fetAirHole;
 }//end ::airHole
 
-G4Tubs* Tigress::AirHoleCut() {
+G4Tubs* DetectionSystemGriffin::AirHoleCut() {
 	G4double innerRadius = 0.0*cm;
 	G4double outerRadius = fFetAirHoleRadius;
 	G4double halfLengthZ = fColdFingerEndPlateThickness/2.0 + 1.0*cm;
@@ -1620,7 +1622,7 @@ G4Tubs* Tigress::AirHoleCut() {
 	return fetAirHole;
 }//end ::airHoleCut
 
-G4Box* Tigress::CoolingBar() {
+G4Box* DetectionSystemGriffin::CoolingBar() {
 	G4double halfThicknessX = fCoolingBarThickness/2.0;
 	G4double halfLengthY = fCoolingBarWidth/2.0;
 	G4double halfLengthZ = (fGermaniumWidth
@@ -1633,7 +1635,7 @@ G4Box* Tigress::CoolingBar() {
 }//end ::coolingBar
 
 
-G4Box* Tigress::CoolingSideBlock() {
+G4Box* DetectionSystemGriffin::CoolingSideBlock() {
 	G4double halfThicknessX = fCoolingSideBlockWidth/2.0;
 	G4double halfLengthY = fCoolingSideBlockThickness/2.0;
 	G4double halfLengthZ = fCoolingSideBlockHorizontalDepth/2.0;
@@ -1645,7 +1647,7 @@ G4Box* Tigress::CoolingSideBlock() {
 }//end ::coolingSideBlock
 
 
-G4Tubs* Tigress::StructureMatColdFinger() {
+G4Tubs* DetectionSystemGriffin::StructureMatColdFinger() {
 	G4double innerRadius = 0.0*cm;
 	G4double outerRadius = fStructureMatColdFingerRadius;
 	G4double halfLengthZ = fStructureMatColdFingerThickness/2.0;
@@ -1666,7 +1668,7 @@ G4Tubs* Tigress::StructureMatColdFinger() {
 // as per the design in the specifications. Also, there is a layer
 // of structureMat that surrounds the physical pieces.
 ///////////////////////////////////////////////////////////////////////
-void Tigress::ConstructNewSuppressorCasingWithShells(G4int det) {
+void DetectionSystemGriffin::ConstructNewSuppressorCasingWithShells(G4int det) {
 	G4String strdet = G4UIcommand::ConvertToString(det);
 	G4int i;
 	G4double x0, y0, z0, x, y, z;
@@ -2013,10 +2015,17 @@ void Tigress::ConstructNewSuppressorCasingWithShells(G4int det) {
 
 	}//end if(detectors back) statement
 
+	fSuppressorLogicals.clear();
+	if(fIncludeBackSuppressors) fSuppressorLogicals.push_back(fBackQuarterSuppressorLog);
+	fSuppressorLogicals.push_back(fRightSuppressorLog);
+	fSuppressorLogicals.push_back(fLeftSuppressorLog);
+	fSuppressorLogicals.push_back(fRightSuppressorExtensionLog);
+	fSuppressorLogicals.push_back(fLeftSuppressorExtensionLog);
+
 }//end ::ConstructNewSuppressorCasingWithShells
 
 
-void Tigress::ConstructNewSuppressorCasingDetectorSpecificDeadLayer(G4int det, G4int cry) {
+void DetectionSystemGriffin::ConstructNewSuppressorCasingDetectorSpecificDeadLayer(G4int det, G4int cry) {
 	G4String strdet = G4UIcommand::ConvertToString(det);
 	G4String strcry = G4UIcommand::ConvertToString(cry);
 
@@ -2105,7 +2114,7 @@ void Tigress::ConstructNewSuppressorCasingDetectorSpecificDeadLayer(G4int det, G
 // This is a messy place to put it, but these are the methods to make
 // the electrodeMat layers between the crystals
 ///////////////////////////////////////////////////////////////////////
-G4UnionSolid* Tigress::InterCrystalelectrodeMatBack() {
+G4UnionSolid* DetectionSystemGriffin::InterCrystalelectrodeMatBack() {
 	G4double distanceOfTheTriangleTips = fGermaniumSeparation/2.0
 		+ (fGermaniumWidth/2.0 - fGermaniumShift) //centre of the middle hole
 		+ sqrt(pow((fGermaniumOuterRadius
@@ -2135,7 +2144,7 @@ G4UnionSolid* Tigress::InterCrystalelectrodeMatBack() {
 	return interCrystalElectrodeMatBack;
 } //end ::interCrystalelectrodeMatBack
 
-G4UnionSolid* Tigress::InterCrystalelectrodeMatFront() {
+G4UnionSolid* DetectionSystemGriffin::InterCrystalelectrodeMatFront() {
 
 	G4double distanceOfTheTriangleTips = fGermaniumSeparation/2.0
 		+ (fGermaniumWidth/2.0 - fGermaniumShift) //centre of the middle hole
@@ -2176,7 +2185,7 @@ G4UnionSolid* Tigress::InterCrystalelectrodeMatFront() {
 // of the Suppressor. It only goes on when the extensions are in their
 // forward position
 ///////////////////////////////////////////////////////////////////////
-void Tigress::ConstructNewHeavyMet() {
+void DetectionSystemGriffin::ConstructNewHeavyMet() {
 	G4Material* materialHevimetal = G4Material::GetMaterial("Hevimetal");
 	if(!materialHevimetal) {
 		G4cout<<" ----> Material Hevimetal not found, cannot build the detector shell! "<<G4endl;
@@ -2212,7 +2221,7 @@ void Tigress::ConstructNewHeavyMet() {
 ///////////////////////////////////////////////////////////////////////
 // methods used in ConstructDetector()
 ///////////////////////////////////////////////////////////////////////
-G4Box* Tigress::SquareFrontFace() {
+G4Box* DetectionSystemGriffin::SquareFrontFace() {
 
 	G4double fixOverlap = 250*nm;
 
@@ -2230,7 +2239,7 @@ G4Box* Tigress::SquareFrontFace() {
 }//end ::squareFrontFace
 
 
-G4Trap* Tigress::CornerWedge() {
+G4Trap* DetectionSystemGriffin::CornerWedge() {
 	G4double heightY = fCanFaceThickness;
 	G4double lengthZ = fDetectorTotalWidth -2.0*(fBentEndLength *tan(fBentEndAngle));
 	G4double extensionLengthX = heightY *tan(fBentEndAngle);
@@ -2246,7 +2255,7 @@ G4Trap* Tigress::CornerWedge() {
 // outwards, so the face is smaller than the main part of
 // the can four are needed for a square-faced detector
 ///////////////////////////////////////////////////////////////////////
-G4Para* Tigress::BentSidePiece() {
+G4Para* DetectionSystemGriffin::BentSidePiece() {
 
 	G4double halfLengthX = ((fBentEndLength -fCanFaceThickness)
 			/cos(fBentEndAngle))/2.0;
@@ -2271,7 +2280,7 @@ G4Para* Tigress::BentSidePiece() {
 
 
 // this is a conic piece that attaches two bent end pieces
-G4Cons* Tigress::RoundedEndEdge() {
+G4Cons* DetectionSystemGriffin::RoundedEndEdge() {
 	G4double holeEliminator = fCanFaceThickness *(1.0 -tan(fBentEndAngle));
 
 	// this is correction factor to avoid holes caused by bent pieces
@@ -2292,7 +2301,7 @@ G4Cons* Tigress::RoundedEndEdge() {
 }//end ::roundedEndEdge
 
 
-G4Tubs* Tigress::CornerTube() {
+G4Tubs* DetectionSystemGriffin::CornerTube() {
 	G4double outerRadius    = fBentEndLength *tan(fBentEndAngle);
 	G4double innerRadius    = outerRadius - fCanSideThickness;
 	G4double halfHeightZ    = (fDetectorTotalLength -fBentEndLength
@@ -2307,7 +2316,7 @@ G4Tubs* Tigress::CornerTube() {
 }//end ::cornerTube
 
 
-G4Box* Tigress::SidePanel() {
+G4Box* DetectionSystemGriffin::SidePanel() {
 	G4double halfLengthX = (fDetectorTotalLength -fBentEndLength -fRearPlateThickness)/2.0;
 	G4double halfThicknessY = (fCanSideThickness)/2.0;
 	G4double halfWidthZ = (fDetectorTotalWidth)/2.0 -(fBentEndLength *tan(fBentEndAngle));
@@ -2318,7 +2327,7 @@ G4Box* Tigress::SidePanel() {
 }//end ::sidePanel
 
 
-G4SubtractionSolid* Tigress::RearPlate() {
+G4SubtractionSolid* DetectionSystemGriffin::RearPlate() {
 
 	G4double halfWidthX = fDetectorTotalWidth/2.0;
 	G4double halfWidthY = halfWidthX;
@@ -2340,7 +2349,7 @@ G4SubtractionSolid* Tigress::RearPlate() {
 }//end ::rearPlate
 
 
-G4Tubs* Tigress::ColdFingerShell() {
+G4Tubs* DetectionSystemGriffin::ColdFingerShell() {
 	G4double outerRadius = fColdFingerOuterShellRadius;
 	G4double innerRadius = outerRadius - fColdFingerShellThickness;
 	G4double halfLengthZ = fColdFingerShellLength/2.0;
@@ -2355,7 +2364,7 @@ G4Tubs* Tigress::ColdFingerShell() {
 }//end ::coldFingerShell
 
 
-G4Tubs* Tigress::LiquidNitrogenTank() {
+G4Tubs* DetectionSystemGriffin::LiquidNitrogenTank() {
 	G4double innerRadius = fCoolantRadius - fCoolantThickness;
 	G4double outerRadius = fCoolantRadius;
 	G4double halfLengthZ = (fCoolantLength - 2.0*fCoolantThickness)/2.0;
@@ -2368,7 +2377,7 @@ G4Tubs* Tigress::LiquidNitrogenTank() {
 
 }//end ::liquidNitrogenTank
 
-G4Tubs* Tigress::LiquidNitrogenTankLid() {
+G4Tubs* DetectionSystemGriffin::LiquidNitrogenTankLid() {
 	G4double innerRadius = 0.0*mm;
 	G4double outerRadius = fCoolantRadius;
 	G4double halfLengthZ = (fCoolantThickness)/2.0;
@@ -2381,7 +2390,7 @@ G4Tubs* Tigress::LiquidNitrogenTankLid() {
 
 }//end ::liquidNitrogenTankLid
 
-G4Tubs* Tigress::LiquidNitrogen() {
+G4Tubs* DetectionSystemGriffin::LiquidNitrogen() {
 	G4double innerRadius = 0.0*mm;
 	G4double outerRadius = fCoolantRadius - fCoolantThickness;
 	G4double halfLengthZ = (fCoolantLength - 2.0*fCoolantThickness)/2.0;
@@ -2399,7 +2408,7 @@ G4Tubs* Tigress::LiquidNitrogen() {
 // Both the rectangularSegment and the trapezoidalSegment join
 // to form a UnionSolid
 ///////////////////////////////////////////////////////////////////////
-G4Box* Tigress::RectangularSegment() {
+G4Box* DetectionSystemGriffin::RectangularSegment() {
 	G4double halfLengthX = fDetectorBlockHeight/2.0;
 	G4double halfLengthY = fDetectorBlockLength/2.0;
 	G4double halfLengthZ = halfLengthY;     // Since it is symmetric
@@ -2411,7 +2420,7 @@ G4Box* Tigress::RectangularSegment() {
 }// end ::rectangularSegment
 
 
-G4Trd* Tigress::TrapezoidalSegment() {
+G4Trd* DetectionSystemGriffin::TrapezoidalSegment() {
 	G4double halfBaseX      = fDetectorBlockLength/2.0;
 	G4double halfTopX       = halfBaseX - (fDetectorBlockTrapezoidalHeight *tan(fBentEndAngle));
 	G4double halfBaseY      = halfBaseX;    // Since it is symmetric
@@ -2430,7 +2439,7 @@ G4Trd* Tigress::TrapezoidalSegment() {
 // Starting with a rectangle, it gets chopped by an off-centered
 // cylinder, and then the two edges are chopped diagonaly
 ///////////////////////////////////////////////////////////////////////
-G4SubtractionSolid* Tigress::QuarterDetector() {
+G4SubtractionSolid* DetectionSystemGriffin::QuarterDetector() {
 
 	G4double halfWidthX     = fGermaniumWidth/2.0;
 	G4double halfWidthY     = halfWidthX;
@@ -2556,7 +2565,7 @@ G4SubtractionSolid* Tigress::QuarterDetector() {
 }//end ::quarterDetector
 
 
-G4SubtractionSolid* Tigress::QuarterSpecificDeadLayerDetector(G4int det, G4int cry) {
+G4SubtractionSolid* DetectionSystemGriffin::QuarterSpecificDeadLayerDetector(G4int det, G4int cry) {
 
 	G4double halfWidthX     = fGermaniumWidth/2.0;
 	G4double halfWidthY     = halfWidthX;
@@ -2681,7 +2690,7 @@ G4SubtractionSolid* Tigress::QuarterSpecificDeadLayerDetector(G4int det, G4int c
 // methods used in ConstructNewSuppressorCasingWithShells
 ///////////////////////////////////////////////////////////////////////
 
-G4SubtractionSolid* Tigress::ShellForBackSuppressorQuarter() {
+G4SubtractionSolid* DetectionSystemGriffin::ShellForBackSuppressorQuarter() {
 	G4double halfThicknessX = fBackBGOThickness/2.0 + fSuppressorShellThickness;
 	G4double halfLengthY = fDetectorTotalWidth/4.0;
 	G4double halfLengthZ = halfLengthY;
@@ -2714,7 +2723,7 @@ G4SubtractionSolid* Tigress::ShellForBackSuppressorQuarter() {
 }//end ::shellForBackSuppressorQuarter
 
 
-G4SubtractionSolid* Tigress::ShellForFrontSlantSuppressor(G4String sidePosition) {
+G4SubtractionSolid* DetectionSystemGriffin::ShellForFrontSlantSuppressor(G4String sidePosition) {
 	// Change some values to accomodate the shells
 	// Replacement for sideSuppressorLength
 	G4double shellSideSuppressorShellLength = fSideSuppressorLength + (fSuppressorShellThickness*2.0);
@@ -2781,7 +2790,7 @@ G4SubtractionSolid* Tigress::ShellForFrontSlantSuppressor(G4String sidePosition)
 } // end ::shellForFrontSlantSuppressor
 
 
-G4SubtractionSolid* Tigress::ShellForSuppressorExtension(G4String sidePosition) {
+G4SubtractionSolid* DetectionSystemGriffin::ShellForSuppressorExtension(G4String sidePosition) {
 
 	// Replacement for suppressorExtensionLength
 	G4double shellSuppressorShellExtensionLength = fSuppressorExtensionLength
@@ -2864,7 +2873,7 @@ G4SubtractionSolid* Tigress::ShellForSuppressorExtension(G4String sidePosition) 
 
 
 // Back to making the suppressor volumes themselves
-G4SubtractionSolid* Tigress::BackSuppressorQuarter() {
+G4SubtractionSolid* DetectionSystemGriffin::BackSuppressorQuarter() {
 	G4double halfThicknessX = fBackBGOThickness/2.0;
 	G4double halfLengthY = fDetectorTotalWidth/4.0 - fSuppressorShellThickness;
 	G4double halfLengthZ = halfLengthY;
@@ -2885,7 +2894,7 @@ G4SubtractionSolid* Tigress::BackSuppressorQuarter() {
 }//end ::backSuppressorQuarter
 
 
-G4SubtractionSolid* Tigress::FrontSlantSuppressor(G4String sidePosition, G4bool choppingSuppressor) {
+G4SubtractionSolid* DetectionSystemGriffin::FrontSlantSuppressor(G4String sidePosition, G4bool choppingSuppressor) {
 	// If chop is true, it will be a chopping suppressor.
 
 	G4double lengthZ     = fSideSuppressorLength ;
@@ -2933,7 +2942,7 @@ G4SubtractionSolid* Tigress::FrontSlantSuppressor(G4String sidePosition, G4bool 
 }// end ::frontSlantSuppressor
 
 
-G4SubtractionSolid* Tigress::SideSuppressorExtension(G4String sidePosition, G4bool choppingSuppressor) {
+G4SubtractionSolid* DetectionSystemGriffin::SideSuppressorExtension(G4String sidePosition, G4bool choppingSuppressor) {
 
 	G4double thicknessZ      =   fSuppressorExtensionThickness ;
 	G4double lengthY         =   fSuppressorExtensionLength ;
@@ -2985,7 +2994,7 @@ G4SubtractionSolid* Tigress::SideSuppressorExtension(G4String sidePosition, G4bo
 }// end ::sideSuppressorExtension()
 
 
-G4Trap* Tigress::SideSuppressorExtensionUncut() {
+G4Trap* DetectionSystemGriffin::SideSuppressorExtensionUncut() {
 
 	G4double thicknessZ      =   fSuppressorExtensionThickness ;
 	G4double lengthY         =   fSuppressorExtensionLength ;
@@ -3012,7 +3021,7 @@ G4Trap* Tigress::SideSuppressorExtensionUncut() {
 ///////////////////////////////////////////////////////////////////////
 // methods used in ConstructNewHeavyMet
 ///////////////////////////////////////////////////////////////////////
-G4SubtractionSolid* Tigress::NewHeavyMet() {
+G4SubtractionSolid* DetectionSystemGriffin::NewHeavyMet() {
 
 	G4double halfThicknessZ = ((fHevimetTipThickness/cos(fHevimetTipAngle))
 			* cos(fBentEndAngle -fHevimetTipAngle)

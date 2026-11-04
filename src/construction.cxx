@@ -6,7 +6,10 @@
 
 #include "construction.hh"
 #include "s3.hh"
-#include "tigress.hh"
+#include "tig.hh"
+#include "tigbgo.hh"
+#include "Apparatus8piVacuumChamber.hh"
+#include "DetectionSystemGriffin.hh"
 #include "mode.hh"
 
 #include <string>
@@ -17,7 +20,21 @@ DetectorConstruction::DetectorConstruction()
       fCThickness(0.245 * um), fTargetRadius(5.0 * mm),
       fTargetZOffset(0.25 * mm), fS3RingCount(24),
       fS3InnerRadius(11.0 * mm), fS3OuterRadius(35.0 * mm),
-      fS3Thickness(308.0 * um), fS3DistanceFromTargetCenter(31.0 * mm) {}
+      fS3Thickness(308.0 * um), fS3DistanceFromTargetCenter(31.0 * mm) {
+
+  // Define materials and suppressed parameters
+	DefineMaterials();
+  DefineSuppressedParameters();
+
+  // Tigress (Griffin)
+  fGriffinDetectorsMapIndex = 0;
+	for(G4int i = 0; i < 16; ++i) {
+		fGriffinDetectorsMap[i] = 0;
+		for(G4int j = 0; j < 4; ++j) {
+			fGriffinDeadLayer[i][j] = -1;
+		}
+	}
+}
 
 void PlaceLayer(G4String name, G4Material *mat, G4double thickness,
                 G4double targetRadius, G4double zCenter,
@@ -38,12 +55,12 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   G4Material *worldMat = nist->FindOrBuildMaterial("G4_Galactic");
 
   // world volume:
-  G4double worldSize = 5.0 * m;
+  G4double worldSize = 2.5 * m;
   G4Box *solidWorld = new G4Box("solidWorld", worldSize, worldSize, worldSize);
-  G4LogicalVolume *logicWorld =
+  fLogicWorld =
       new G4LogicalVolume(solidWorld, worldMat, "logicWorld");
   G4VPhysicalVolume *physWorld =
-      new G4PVPlacement(nullptr, G4ThreeVector(0., 0., 0.), logicWorld,
+      new G4PVPlacement(nullptr, G4ThreeVector(0., 0., 0.), fLogicWorld,
                         "physWorld", nullptr, false, 0, true);
 
   G4double targetCenterZ = 0.; // Used for detector placements
@@ -73,8 +90,8 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
     auto* cVis = new G4VisAttributes(G4Colour(1.0, 0.2, 0.7, 0.6));
     cVis->SetForceSolid(true);
 
-    PlaceLayer("LiF", LiF, lifThickness, targetRadius, lifCenter, logicWorld, lifVis);
-    PlaceLayer("C", C, cThickness, targetRadius, cCenter, logicWorld, cVis);
+    PlaceLayer("LiF", LiF, lifThickness, targetRadius, lifCenter, fLogicWorld, lifVis);
+    PlaceLayer("C", C, cThickness, targetRadius, cCenter, fLogicWorld, cVis);
   }
   else if(gSimulationMode == SimulationMode::Source){
     //  =============================== SOURCE ==============================
@@ -119,7 +136,7 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
                   G4ThreeVector(0.0, 0.0, siCenter),
                   logicS3DeadLayer,
                   "s3DeadLayer_phys",
-                  logicWorld,
+                  fLogicWorld,
                   false,
                   0,
                   true);
@@ -139,27 +156,35 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
     // preStepPoint->GetTouchableHandle()->GetCopyNumber();
 
     new G4PVPlacement(nullptr, G4ThreeVector(0.0, 0.0, s3Z), logicRing,
-                      "s3Ring_phys_" + std::to_string(ringID), logicWorld,
+                      "s3Ring_phys_" + std::to_string(ringID), fLogicWorld,
                       false, ringID, true);
 
     fS3RingLogicals.push_back(logicRing);
   }
 
   // ========================== TIGRESS =============================
+  fTigCrystalLogicals.clear();
+  fTigBGOLogicals.clear();
+  fUseTigressPositions = true; // false sets gamma-ray detectors to Griffin position
 
-  G4bool fUseTigressPositions = true; // false sets gamma-ray detectors to Griffin position
+  fDetectorShieldSelect = 1 ; // Include suppressors by default.
+  fDetectorRadialDistance = 1.*m; //  NEEDS SETTING CORRECTLY
+	fExtensionSuppressorLocation = 0 ; // Back by default (Detector Forward)
+	fHevimetSelector = 0 ; // Chooses whether or not to include a hevimet
 
-  G4int fDetectorShieldSelect = 1 ; // Include suppressors by default.
-  G4double fDetectorRadialDistance = 1.*m; //  NEEDS SETTING CORRECTLY
-	G4int fExtensionSuppressorLocation = 0 ; // Back by default (Detector Forward)
-	G4int fHevimetSelector = 0 ; // Chooses whether or not to include a hevimet
-
-  //fTigress = new Tigress(fExtensionSuppressorLocation, fDetectorShieldSelect, fDetectorRadialDistance, fHevimetSelector); // Select Forward (0) or Back (1)
+  //DetectionSystemGriffin *fTigress = new DetectionSystemGriffin(fExtensionSuppressorLocation, fDetectorShieldSelect, fDetectorRadialDistance, fHevimetSelector); // Select Forward (0) or Back (1)
   //fTigress->Build();
+
+  fTigDetCount = 12; // Downstream 4 detectors not used in S2223 (EMMA needs the space) 
+  AddDetectionSystemGriffinBack(fTigDetCount);
  
   // ========================== TARGET CHAMBER =============================
-  // Reference: Appratus8piVacuumChamber.cc from GrifinnCollaboration detectorSimulations_v10
+  // Reference: Appratus8piVacuumChamber.cc from GriffinCollaboration detectorSimulations_v10
 
+  Apparatus8piVacuumChamber *chamber = new Apparatus8piVacuumChamber();
+  chamber->Build(fLogicWorld);
+
+  /*
   G4VisAttributes* visAttCham = new G4VisAttributes(G4Colour(0.4,0.2,1.0));
   visAttCham->SetVisibility(true);
 
@@ -185,7 +210,7 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   G4ThreeVector move(0, 0, chamZPosition);
   // Establish physical volumes
   G4VPhysicalVolume* fVacuumChamberSpherePhys = new G4PVPlacement(0, move, fVacuumChamberSphereLog, "VacuumChamberSpherePhys", logicWorld, false, 0);
-
+  */
 
   return physWorld;
 }
@@ -199,6 +224,73 @@ void DetectorConstruction::ConstructSDandField() {
     ringLogic->SetSensitiveDetector(s3);
   }
 
-  // Add tigress
+  auto *tig = new Tig("Tig", fTigCrystalLogicals);
+  sdManager->AddNewDetector(tig);
+  for (auto *cryLogic : fTigCrystalLogicals) {
+    if(cryLogic) cryLogic->SetSensitiveDetector(tig);
+  }
 
+  auto *bgo = new TigBGO("TigBGO", fTigBGOLogicals);
+  sdManager->AddNewDetector(bgo);
+  for (auto &bgoLogic : fTigBGOLogicals) bgoLogic.first->SetSensitiveDetector(bgo); 
+}
+
+void DetectorConstruction::AddDetectionSystemGriffinBack(G4int ndet) {
+	if(fLogicWorld == nullptr) {
+		Construct();
+	}
+
+	G4int detNum;
+	G4int posNum;
+	G4int config  = 1;
+
+	for(detNum = 1; detNum <= ndet; detNum++) {
+		posNum = detNum;
+
+		fGriffinDetectorsMap[fGriffinDetectorsMapIndex] = detNum;
+		fGriffinDetectorsMapIndex++;
+
+		DetectionSystemGriffin* pGriffinDLS = new DetectionSystemGriffin(config, 1, fGriffinFwdBackPosition, fHevimetSelector); // Select Forward (0) or Back (1)
+
+		pGriffinDLS->BuildDeadLayerSpecificCrystal(detNum-1);
+    for (G4int cry = 0; cry < 4; cry++){
+      fTigCrystalLogicals.push_back(pGriffinDLS->GetCrystalLogical(cry));
+    }
+		pGriffinDLS->PlaceDeadLayerSpecificCrystal(fLogicWorld, detNum-1, posNum-1, fUseTigressPositions) ;
+		
+    pGriffinDLS->BuildEverythingButCrystals(detNum-1);
+    for (auto *lv : pGriffinDLS->GetSuppressorLogicals()){
+      fTigBGOLogicals.push_back({lv, detNum});
+    }
+		pGriffinDLS->PlaceEverythingButCrystals(fLogicWorld, detNum-1, posNum-1, fUseTigressPositions) ;
+
+	}
+
+	fGriffin = true;
+}
+
+void DetectorConstruction::AddDetectionSystemGriffinBackDetector(G4int ndet) {
+	if(fLogicWorld == nullptr) {
+		Construct();
+	}
+
+	G4int detNum = ndet;
+	G4int posNum = ndet;
+	G4int config  = 1;
+
+	fGriffinDetectorsMap[fGriffinDetectorsMapIndex] = detNum;
+	fGriffinDetectorsMapIndex++;
+
+	DetectionSystemGriffin* pGriffinDLS = new DetectionSystemGriffin(config, 1, fGriffinFwdBackPosition, fHevimetSelector); // Select Forward (0) or Back (1)
+
+	pGriffinDLS->BuildDeadLayerSpecificCrystal(detNum-1);
+  for (G4int cry = 0; cry < 4; cry++){
+    fTigCrystalLogicals.push_back(pGriffinDLS->GetCrystalLogical(cry));
+  }
+
+	pGriffinDLS->PlaceDeadLayerSpecificCrystal(fLogicWorld, detNum-1, posNum-1, fUseTigressPositions) ;
+	pGriffinDLS->BuildEverythingButCrystals(detNum-1);
+	pGriffinDLS->PlaceEverythingButCrystals(fLogicWorld, detNum-1, posNum-1, fUseTigressPositions) ;
+
+	fGriffin = true;
 }

@@ -26,6 +26,7 @@ Simulations are built with:
 ```bash
 git clone https://github.com/htametahI/Two-Body-Reaction-Simulation.git
 cd Two-Body-Reaction-Simulation
+mkdir suppressed
 cmake -S . -B build
 cmake --build build --parallel
 cd build
@@ -43,6 +44,10 @@ to the working directory: inputs are in `../input/` and outputs in `../output/`.
 Output directories are created automatically.
 
 After making changes to the simulation, call `make` in the `build` directory to recompile.
+
+### The shared folder
+Put the suppressed files from https://github.com/GRIFFINCollaboration/detectorSimulations_v10 into here
+Then run `./SetupSuppressed.sh` to setup symbolic links in the `src/` directory
 
 ## Basics
 

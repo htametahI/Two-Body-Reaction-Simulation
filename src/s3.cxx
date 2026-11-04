@@ -46,7 +46,7 @@ G4bool S3::ProcessHits(G4Step *step, G4TouchableHistory *) {
 }
 
 void S3::EndOfEvent(G4HCofThisEvent *) {
-  if (gSimulationMode != SimulationMode::Reaction) return;
+  if ((gSimulationMode != SimulationMode::Reaction) && (gSimulationMode != SimulationMode::Source)) return;
   auto *manager = G4RunManager::GetRunManager();
   const auto *event = manager->GetCurrentEvent();
   auto *eventAction = const_cast<EventAction *>(

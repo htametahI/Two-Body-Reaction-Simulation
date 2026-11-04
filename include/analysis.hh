@@ -16,7 +16,12 @@ namespace Analysis {
     int kineticEnergy, theta, phi;
   };
   struct TigColumns {
-    int id, eventID;
+    int id, eventID, detNum, cryNum;
+    int depositedEnergy, time, theta, phi;
+  };
+  struct BgoColumns {
+    int id, eventID, detNum;
+    int depositedEnergy, time;
   };
   struct Schema {
     int recoilExit, tritonExit, recoilTruth, tritonTruth;
@@ -25,6 +30,7 @@ namespace Analysis {
     SourceColumns source;
     S3Columns s3;
     TigColumns tig;
+    BgoColumns bgo;
   };
   const Schema &Get();
   void Book();

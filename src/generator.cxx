@@ -346,6 +346,7 @@ void PrimaryGenerator::GenerateSource(G4Event *event){
   G4double Ex = gSimulationConfig.source.ex * keV;
 
   auto sourceIon = G4ParticleTable::GetParticleTable()->GetIonTable()->GetIon(Z, A, Ex);
+  sourceIon->SetPDGLifeTime(1.0 * ps); // decay "immediately", check G4 11.3.2 does this
 
   G4ThreeVector vertex(0.*mm, 0.*mm, 0.*mm);
 

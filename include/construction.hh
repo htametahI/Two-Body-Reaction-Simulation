@@ -11,7 +11,7 @@
 #include "G4PVPlacement.hh"
 #include <vector>
 
-class Tigress;
+class DetectionSystemGriffin;
 
 class DetectorConstruction : public G4VUserDetectorConstruction
 {
@@ -35,7 +35,23 @@ class DetectorConstruction : public G4VUserDetectorConstruction
       return fS3DistanceFromTargetCenter;
     }
 
+    void AddDetectionSystemGriffinBack(G4int ndet);
+	  void AddDetectionSystemGriffinBackDetector(G4int ndet);
+
   private: 
+	  void DefineSuppressedParameters();
+	  void DefineMaterials();
+
+    G4LogicalVolume* fLogicWorld = nullptr;    //pointer to the logical World
+
+    G4bool fUseTigressPositions;
+
+    G4double  fGriffinFwdBackPosition;
+
+    G4int fGriffinDetectorsMapIndex;
+	  G4int fGriffinDetectorsMap[16];
+    G4double fGriffinDeadLayer[16][4];
+
     std::vector<G4LogicalVolume*> fS3RingLogicals;  
 
     G4double fSiDeadLayerThickness = 0.0;
@@ -50,17 +66,26 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     G4double fS3Thickness = 0.0;
     G4double fS3DistanceFromTargetCenter = 0.0;
 
-    Tigress *fTigress = nullptr;
+    G4int fTigDetCount = 0;
+    std::vector<G4LogicalVolume*> fTigCrystalLogicals;
+    std::vector< std::pair<G4LogicalVolume*, G4int> > fTigBGOLogicals;
+
+    G4int fDetectorShieldSelect;
+    G4double fDetectorRadialDistance;
+    G4int fExtensionSuppressorLocation;
+    G4int fHevimetSelector;
 
     // Target Chamber
-    G4String fVacuumChamberSphereMaterial;
+    ////G4String fVacuumChamberSphereMaterial;
+    ////G4double chamStartPhi = 0;
+    ////G4double chamEndPhi = 2*M_PI;
+    ////G4double chamStartTheta = 0;
+    ////G4double chamEndTheta = M_PI;
+    ////G4double fVacuumChamberInnerRadius;
+    ////G4double fVacuumChamberOuterRadius;
 
-    G4double chamStartPhi = 0;
-    G4double chamEndPhi = 2*M_PI;
-    G4double chamStartTheta = 0;
-    G4double chamEndTheta = M_PI;
-    G4double fVacuumChamberInnerRadius;
-    G4double fVacuumChamberOuterRadius;
+	  //booleans which control which histograms are created (these are set by the detector construction)
+	  G4bool fGriffin;
 
     virtual void ConstructSDandField() override; 
     

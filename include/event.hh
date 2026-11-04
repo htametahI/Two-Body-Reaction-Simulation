@@ -22,6 +22,7 @@ public:
   void StoreS3Multiplicity(G4int enabledRingCount);
   void StoreS3RingHit(G4int ringNumber, G4double smearedKineticEnergy,
                      G4double tritonEnergyAtCenter, G4double beamEnergyAtCenter);
+  void StoreTigMultiplicity(G4int enabledCrystalCount);
 
 private:
   RunAction *fRunAction = nullptr; // Geant4 owns the actions.
@@ -29,6 +30,7 @@ private:
   G4bool fHasTritonExit = false, fGotMg = false, fGotS3Hit = false, fGotSource = false;
   G4int fS3EnabledRingsHit = 0;
   G4int fS3RingNumber = -1; // 1-based; -1 means no selected ring.
+  G4int fTigCrystalsHit = 0;
   G4double fRecoilEnergy = 0., fRecoilTheta = 0., fRecoilPhi = 0.;
   G4double fLightEnergy = 0., fLightTheta = 0., fLightPhi = 0.;
   G4double fS3SmearedKineticEnergy = 0.;
