@@ -9,6 +9,7 @@
 #include "G4Tubs.hh"
 #include "G4Sphere.hh"
 #include "G4PVPlacement.hh"
+#include "G4ThreeVector.hh"
 #include <vector>
 
 class DetectionSystemGriffin;
@@ -35,7 +36,10 @@ class DetectorConstruction : public G4VUserDetectorConstruction
       return fS3DistanceFromTargetCenter;
     }
 
-    void AddDetectionSystemGriffinBack(G4int ndet);
+    G4int GetTigStart() const { return fTigStart; }
+    void ComputeTigCrystalCenters();
+
+    void AddDetectionSystemGriffinBack(G4int ndet, G4int start = 1);
 	  void AddDetectionSystemGriffinBackDetector(G4int ndet);
 
   private: 
@@ -43,14 +47,6 @@ class DetectorConstruction : public G4VUserDetectorConstruction
 	  void DefineMaterials();
 
     G4LogicalVolume* fLogicWorld = nullptr;    //pointer to the logical World
-
-    G4bool fUseTigressPositions;
-
-    G4double  fGriffinFwdBackPosition;
-
-    G4int fGriffinDetectorsMapIndex;
-	  G4int fGriffinDetectorsMap[16];
-    G4double fGriffinDeadLayer[16][4];
 
     std::vector<G4LogicalVolume*> fS3RingLogicals;  
 
@@ -66,13 +62,22 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     G4double fS3Thickness = 0.0;
     G4double fS3DistanceFromTargetCenter = 0.0;
 
+    G4bool fUseTigressPositions;
+
+    G4double fGriffinFwdBackPosition; 
+    G4double fDetectorRadialDistance;
+
+    G4int fGriffinDetectorsMapIndex;
+	  G4int fGriffinDetectorsMap[16];
+    G4double fGriffinDeadLayer[16][4];
+
+    G4int fTigStart = 1;
     G4int fTigDetCount = 0;
     std::vector<G4LogicalVolume*> fTigCrystalLogicals;
     std::vector< std::pair<G4LogicalVolume*, G4int> > fTigBGOLogicals;
+    std::vector<G4ThreeVector> fTigCrystalCenters; // same index as fTigCrystalLogicals
 
     G4int fDetectorShieldSelect;
-    G4double fDetectorRadialDistance;
-    G4int fExtensionSuppressorLocation;
     G4int fHevimetSelector;
 
     // Target Chamber

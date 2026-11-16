@@ -3,6 +3,8 @@
 #include "G4SDManager.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4VisAttributes.hh"
+#include "G4PhysicalVolumeStore.hh"
+#include "G4VSolid.hh"
 
 #include "construction.hh"
 #include "s3.hh"
@@ -64,6 +66,8 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
                         "physWorld", nullptr, false, 0, true);
 
   G4double targetCenterZ = 0.; // Used for detector placements
+
+  // Downstream = +ve Z
 
   if(gSimulationMode == SimulationMode::Prepare || gSimulationMode == SimulationMode::Reaction){
     // target: change for your experiment
@@ -163,54 +167,50 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   }
 
   // ========================== TIGRESS =============================
+  // Tigress position indices:
+  //   1 - 4: Downstream 45 degree (not used in S2223)
+  //   5 - 12: Central 90 degree
+  //   13 - 16: Upstream 45 degree
+  // Downstream = +ive Z 
+  // Within each ring, first detector position is at ~ 10 o'clock (viewed from upstream, facing downstream)
+  // Detector position numbers increase in clockwise direction
+  // e.g for the 90 degrees, facing downstream:
+  //
+  //  |         | 06 |  | 07 |         |
+  //  |  \ 05 \      +Y       / 08 /   |
+  //  |               ^                |
+  //  |               |                |
+  //  |     +X <-  Target              |
+  //  |                                |
+  //  |                                |
+  //  |  / 12 /               \ 09 \   |
+  //  |         | 11 |  | 10 |         |
+  //
+
   fTigCrystalLogicals.clear();
   fTigBGOLogicals.clear();
   fUseTigressPositions = true; // false sets gamma-ray detectors to Griffin position
 
-  fDetectorShieldSelect = 1 ; // Include suppressors by default.
-  fDetectorRadialDistance = 1.*m; //  NEEDS SETTING CORRECTLY
-	fExtensionSuppressorLocation = 0 ; // Back by default (Detector Forward)
+  fDetectorShieldSelect = 1 ; // Include suppressors
 	fHevimetSelector = 0 ; // Chooses whether or not to include a hevimet
-
-  //DetectionSystemGriffin *fTigress = new DetectionSystemGriffin(fExtensionSuppressorLocation, fDetectorShieldSelect, fDetectorRadialDistance, fHevimetSelector); // Select Forward (0) or Back (1)
-  //fTigress->Build();
-
-  fTigDetCount = 12; // Downstream 4 detectors not used in S2223 (EMMA needs the space) 
-  AddDetectionSystemGriffinBack(fTigDetCount);
+  G4cout<<"----   Tig Detector FwdBack Position = "<<fGriffinFwdBackPosition/cm<<" cm"<<G4endl;
+  
+  fTigStart = 5; // First detector to place, downstream 4 detectors not used in S2223 (EMMA needs the space)
+  fTigDetCount = 12;   
+  AddDetectionSystemGriffinBack(fTigDetCount, fTigStart);
  
+  ComputeTigCrystalCenters();
+  G4cout << "Computed Tigress crystal centers: " << G4endl;
+  for (std::size_t i=0; i < fTigCrystalCenters.size(); i++){
+    G4cout << "det " << i/4 + fTigStart << " cry " << i%4 << " theta "
+          << fTigCrystalCenters[i].theta()/deg << " phi "
+          << fTigCrystalCenters[i].phi()/deg << G4endl;
+  }
+
   // ========================== TARGET CHAMBER =============================
   // Reference: Appratus8piVacuumChamber.cc from GriffinCollaboration detectorSimulations_v10
-
   Apparatus8piVacuumChamber *chamber = new Apparatus8piVacuumChamber();
   chamber->Build(fLogicWorld);
-
-  /*
-  G4VisAttributes* visAttCham = new G4VisAttributes(G4Colour(0.4,0.2,1.0));
-  visAttCham->SetVisibility(true);
-
-  chamStartPhi = 0;
-  chamEndPhi = 2*M_PI;
-
-  chamStartTheta = 0;
-  chamEndTheta = M_PI;
-  
-  fVacuumChamberInnerRadius = 70. * mm; // Needs CORRECTING to suppressed value
-  fVacuumChamberOuterRadius = 75. * mm; // Needs CORRECTING to suppressed value
-
-  fVacuumChamberSphereMaterial = "G4_Al"; // Needs CORRECTING to suppressed value
-
-  G4Sphere* fVacuumChamberSphere = new G4Sphere("VacuumChamberSphere",  fVacuumChamberInnerRadius, fVacuumChamberOuterRadius, chamStartPhi, chamEndPhi, chamStartTheta, chamEndTheta);
-  G4Material* vacuumChamberSphereMat = nist->FindOrBuildMaterial(fVacuumChamberSphereMaterial);
-
-  G4LogicalVolume* fVacuumChamberSphereLog = new G4LogicalVolume(fVacuumChamberSphere, vacuumChamberSphereMat, "VacuumChamberSphereLog", 0, 0, 0);
-  fVacuumChamberSphereLog->SetVisAttributes(visAttCham);
-
-  G4double chamZPosition;
-  chamZPosition = 0.0;
-  G4ThreeVector move(0, 0, chamZPosition);
-  // Establish physical volumes
-  G4VPhysicalVolume* fVacuumChamberSpherePhys = new G4PVPlacement(0, move, fVacuumChamberSphereLog, "VacuumChamberSpherePhys", logicWorld, false, 0);
-  */
 
   return physWorld;
 }
@@ -224,7 +224,7 @@ void DetectorConstruction::ConstructSDandField() {
     ringLogic->SetSensitiveDetector(s3);
   }
 
-  auto *tig = new Tig("Tig", fTigCrystalLogicals);
+  auto *tig = new Tig("Tig", fTigCrystalLogicals, fTigCrystalCenters);
   sdManager->AddNewDetector(tig);
   for (auto *cryLogic : fTigCrystalLogicals) {
     if(cryLogic) cryLogic->SetSensitiveDetector(tig);
@@ -235,22 +235,28 @@ void DetectorConstruction::ConstructSDandField() {
   for (auto &bgoLogic : fTigBGOLogicals) bgoLogic.first->SetSensitiveDetector(bgo); 
 }
 
-void DetectorConstruction::AddDetectionSystemGriffinBack(G4int ndet) {
+void DetectorConstruction::AddDetectionSystemGriffinBack(G4int ndet, G4int start) {
 	if(fLogicWorld == nullptr) {
 		Construct();
 	}
 
-	G4int detNum;
-	G4int posNum;
+  G4int detLast = start + ndet - 1;
+  if(detLast > 16){
+    std::cout << "DetectorConstruction::AddDetectionSystemGriffinBack error: more than 16 Tigress clover detectors requested!" << std::endl;
+    return;
+  }
+
+	G4int detNum; // detNum used for copy number in DetectorSystemGriffin
+	G4int posNum; // posNum used in DetectionSystemGriffin->fCoords 
 	G4int config  = 1;
 
-	for(detNum = 1; detNum <= ndet; detNum++) {
-		posNum = detNum;
+	for(detNum = start; detNum <= detLast; detNum++) {
+		posNum = detNum; 
 
 		fGriffinDetectorsMap[fGriffinDetectorsMapIndex] = detNum;
 		fGriffinDetectorsMapIndex++;
 
-		DetectionSystemGriffin* pGriffinDLS = new DetectionSystemGriffin(config, 1, fGriffinFwdBackPosition, fHevimetSelector); // Select Forward (0) or Back (1)
+		DetectionSystemGriffin* pGriffinDLS = new DetectionSystemGriffin(config, fDetectorShieldSelect, fGriffinFwdBackPosition, fHevimetSelector); // Select Forward (0) or Back (1)
 
 		pGriffinDLS->BuildDeadLayerSpecificCrystal(detNum-1);
     for (G4int cry = 0; cry < 4; cry++){
@@ -269,6 +275,7 @@ void DetectorConstruction::AddDetectionSystemGriffinBack(G4int ndet) {
 	fGriffin = true;
 }
 
+// Adds single detector
 void DetectorConstruction::AddDetectionSystemGriffinBackDetector(G4int ndet) {
 	if(fLogicWorld == nullptr) {
 		Construct();
@@ -281,7 +288,7 @@ void DetectorConstruction::AddDetectionSystemGriffinBackDetector(G4int ndet) {
 	fGriffinDetectorsMap[fGriffinDetectorsMapIndex] = detNum;
 	fGriffinDetectorsMapIndex++;
 
-	DetectionSystemGriffin* pGriffinDLS = new DetectionSystemGriffin(config, 1, fGriffinFwdBackPosition, fHevimetSelector); // Select Forward (0) or Back (1)
+	DetectionSystemGriffin* pGriffinDLS = new DetectionSystemGriffin(config, fDetectorShieldSelect, fGriffinFwdBackPosition, fHevimetSelector); // Select Forward (0) or Back (1)
 
 	pGriffinDLS->BuildDeadLayerSpecificCrystal(detNum-1);
   for (G4int cry = 0; cry < 4; cry++){
@@ -293,4 +300,21 @@ void DetectorConstruction::AddDetectionSystemGriffinBackDetector(G4int ndet) {
 	pGriffinDLS->PlaceEverythingButCrystals(fLogicWorld, detNum-1, posNum-1, fUseTigressPositions) ;
 
 	fGriffin = true;
+}
+
+void DetectorConstruction::ComputeTigCrystalCenters() {
+  fTigCrystalCenters.assign(fTigCrystalLogicals.size(), G4ThreeVector());
+
+  for (auto *pv : *G4PhysicalVolumeStore::GetInstance()) {
+    for (std::size_t i=0; i < fTigCrystalLogicals.size(); i++){
+      auto *lv = fTigCrystalLogicals[i];
+      if (!lv || pv->GetLogicalVolume() != lv) continue;
+      G4ThreeVector pMin, pMax;
+      lv->GetSolid()->BoundingLimits(pMin, pMax); 
+      const G4ThreeVector local = 0.5 * (pMin + pMax); // center of the solid's bounding box
+        // placed directly in the world, so object rotation + translation gives world coordinates
+      fTigCrystalCenters[i] = pv->GetObjectRotationValue() * local  + pv->GetTranslation();
+    }
+  }
+
 }

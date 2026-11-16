@@ -47,6 +47,8 @@ void TigBGO::EndOfEvent(G4HCofThisEvent *){
   auto *man = G4AnalysisManager::Instance();
   const auto &b = Analysis::Get().bgo;
 
+  // detNum offset in DetectorConstruction::Construct() already handled when getting the  
+  // BGO logical volumes in DetectorConstruction::AddDetectionSystemGriffinBack
   for (const auto &[detNum, hit] : fHits){
     man->FillNtupleIColumn(b.id, b.eventID, event->GetEventID());
     man->FillNtupleIColumn(b.id, b.detNum, detNum); 
