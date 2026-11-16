@@ -9,7 +9,10 @@ namespace Analysis {
     int hasRecoilExit, hasTritonExit, enabledRingCount, passesS3Selection;
   };
   struct SourceColumns {
-    int id, eventID, z, a, ex;
+    int id, eventID, z, a, ex, time, nSec;
+  };
+  struct GammaColumns {
+    int id, eventID, energy, theta, phi, parentZ, parentA, parentEx, time;
   };
   struct S3Columns {
     int id, eventID, ringIndex, depositedEnergy, smearedKineticEnergy;
@@ -17,7 +20,8 @@ namespace Analysis {
   };
   struct TigColumns {
     int id, eventID, detNum, cryNum;
-    int depositedEnergy, time, theta, phi;
+    int depositedEnergy, time;
+    int theta, phi, thetaHit, phiHit;
   };
   struct BgoColumns {
     int id, eventID, detNum;
@@ -28,6 +32,7 @@ namespace Analysis {
     int s3Energy, s3EnergyByRing, s3TotalDeposit;
     ReactionColumns reaction;
     SourceColumns source;
+    GammaColumns gamma;
     S3Columns s3;
     TigColumns tig;
     BgoColumns bgo;

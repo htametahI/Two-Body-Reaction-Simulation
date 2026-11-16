@@ -350,13 +350,6 @@ void PrimaryGenerator::GenerateSource(G4Event *event){
 
   G4ThreeVector vertex(0.*mm, 0.*mm, 0.*mm);
 
-  auto *analysis = G4AnalysisManager::Instance();
-  const auto &sou = Analysis::Get().source;
-  analysis->FillNtupleIColumn(sou.id, sou.eventID, event->GetEventID());
-  analysis->FillNtupleIColumn(sou.id, sou.z, Z);
-  analysis->FillNtupleIColumn(sou.id, sou.a, A);
-  analysis->FillNtupleDColumn(sou.id, sou.ex, Ex);
-
   fParticleGun->SetParticleDefinition(sourceIon);
   fParticleGun->SetParticleEnergy(0. * keV);
   fParticleGun->SetParticleMomentumDirection(G4RandomDirection());

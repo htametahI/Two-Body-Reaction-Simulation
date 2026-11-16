@@ -12,6 +12,9 @@
 #include "G4SystemOfUnits.hh"
 #include "G4Track.hh"
 #include "G4VPhysicalVolume.hh"
+#include "G4Ions.hh"
+#include "G4Gamma.hh"
+#include "G4VProcess.hh"
 #include "Randomize.hh"
 #include "construction.hh"
 #include "event.hh"
@@ -119,7 +122,7 @@ void SteppingAction::UserSteppingAction(const G4Step *step) {
   if (gSimulationMode == SimulationMode::Reaction) {
     FillTargetExitKinematics(step, fEventAction);
     return;
-  }
+  } // SimulationMode::Reaction
   else if (gSimulationMode == SimulationMode::Prepare) {
     G4Track *track = step->GetTrack();
     if (track->GetParentID() != 0) {
@@ -238,5 +241,51 @@ void SteppingAction::UserSteppingAction(const G4Step *step) {
 
     G4EventManager::GetEventManager()->AbortCurrentEvent();
   } // SimulationMode::Prepare
+  else if (gSimulationMode == SimulationMode::Source){
+    const G4Track *track = step->GetTrack();
+    const auto *post = step->GetPostStepPoint();
+    const auto *proc = post->GetProcessDefinedStep();
+    if(!proc || proc->GetProcessName() != "RadioactiveDecay") return;
+
+    const G4int eventID = G4RunManager::GetRunManager()->GetCurrentEvent()->GetEventID();
+
+    const auto *def = track->GetDefinition();
+    const auto *ion = dynamic_cast<const G4Ions *>(def);
+    const G4double Ex = ion ? ion->GetExcitationEnergy() : 0.0;
+    const auto *secs = step->GetSecondaryInCurrentStep();
+    const G4int nSec = secs ? static_cast<G4int>(secs->size()) : 0;
+
+    auto *man = G4AnalysisManager::Instance();
+
+    // (a) the original source nucleus decaying: one row in "source"
+    if (track->GetParentID() == 0) {
+      const auto &s = Analysis::Get().source;
+      man->FillNtupleIColumn(s.id, s.eventID, eventID);
+      man->FillNtupleIColumn(s.id, s.z, def->GetAtomicNumber());
+      man->FillNtupleIColumn(s.id, s.a, def->GetAtomicMass());
+      man->FillNtupleDColumn(s.id, s.ex, Ex / keV);
+      man->FillNtupleDColumn(s.id, s.time, post->GetGlobalTime() / ns);
+      man->FillNtupleIColumn(s.id, s.nSec, nSec);
+      man->AddNtupleRow(s.id);
+    } 
+
+    // (b) every gamma produced in decay step, from any parent (60Co, 60Ni*, ...)
+    if(!secs) return;
+    const auto &g = Analysis::Get().gamma;
+    for(const G4Track *sec : *secs){
+      if(sec->GetDefinition() != G4Gamma::Gamma()) continue;
+      const G4ThreeVector d = sec->GetMomentumDirection();
+      man->FillNtupleIColumn(g.id, g.eventID, eventID);
+      man->FillNtupleDColumn(g.id, g.energy, sec->GetKineticEnergy() / keV);
+      man->FillNtupleDColumn(g.id, g.theta, d.theta() / deg);
+      man->FillNtupleDColumn(g.id, g.phi, (d.phi() < 0 ? d.phi() + 360.*deg : d.phi()) / deg);
+      man->FillNtupleIColumn(g.id, g.parentZ, def->GetAtomicNumber());
+      man->FillNtupleIColumn(g.id, g.parentA, def->GetAtomicMass());
+      man->FillNtupleDColumn(g.id, g.parentEx, Ex / keV);
+      man->FillNtupleDColumn(g.id, g.time, post->GetGlobalTime() / ns);
+      man->AddNtupleRow(g.id);
+    }
+    
+  } // SimulationMode::Source
 
 }

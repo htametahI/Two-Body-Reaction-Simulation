@@ -110,21 +110,16 @@ void EventAction::EndOfEventAction(const G4Event *event) {
       Output::Check(fTransmissionOut, gSimulationConfig.transmissionFile);
     }
   }
-  //else if(gSimulationMode == SimulationMode::Source){
-  //  const bool passesS3Selection = fS3EnabledRingsHit == 1;
-  //  if (passesS3Selection != fGotS3Hit) {
-  //    throw std::logic_error("S3 multiplicity and selected hit disagree");
-  //  }
-  //  if (fRunAction) fRunAction->RecordS3Multiplicity(fS3EnabledRingsHit);
-  //  auto *man = G4AnalysisManager::Instance();
-  //  const auto &sou = Analysis::Get().source;
-  //  man->FillNtupleIColumn(sou.id, sou.eventID, event->GetEventID());
-  //  man->FillNtupleIColumn(sou.id, sou.z, fSouZ);
-  //  man->FillNtupleIColumn(sou.id, sou.a, fSouA);
-  //  man->FillNtupleIColumn(sou.id, sou.q, fSouQ);
-  //  man->FillNtupleDColumn(sou.id, sou.ex, fSouEx);
-  //  man->AddNtupleRow(sou.id);
-  //}
+  else if(gSimulationMode == SimulationMode::Source){
+    if (fRunAction) fRunAction->RecordS3Multiplicity(fS3EnabledRingsHit);
+    auto *man = G4AnalysisManager::Instance();
+    const auto &sou = Analysis::Get().source;
+    man->FillNtupleIColumn(sou.id, sou.eventID, event->GetEventID());
+    man->FillNtupleIColumn(sou.id, sou.z, fSouZ);
+    man->FillNtupleIColumn(sou.id, sou.a, fSouA);
+    man->FillNtupleDColumn(sou.id, sou.ex, fSouEx);
+    man->AddNtupleRow(sou.id);
+  }
 }
 
 void EventAction::StoreRecoil(G4double energy, G4double theta, G4double phi) {
@@ -141,10 +136,9 @@ void EventAction::StoreLightParticle(G4double energy, G4double theta, G4double p
   fLightPhi = phi;
 }
 
-void EventAction::StoreSource(G4int z, G4int a, G4int q, G4double ex) {
+void EventAction::StoreSource(G4int z, G4int a, G4double ex) {
   fGotSource = true;
   fSouZ = z;
   fSouA = a;
-  fSouQ = q;
   fSouEx = ex;
 }

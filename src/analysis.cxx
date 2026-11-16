@@ -52,7 +52,21 @@ namespace Analysis {
     sou.z = man->CreateNtupleIColumn(sou.id, "Z");
     sou.a = man->CreateNtupleIColumn(sou.id, "A");
     sou.ex = man->CreateNtupleDColumn(sou.id, "Ex_keV");
+    sou.time = man->CreateNtupleDColumn(sou.id, "t_decay_ns");
+    sou.nSec = man->CreateNtupleIColumn(sou.id, "nSecondaries");
     man->FinishNtuple(sou.id);
+
+    auto &g = schema.gamma;
+    g.id = man->CreateNtuple("emittedGamma", "Gammas emitted in source decays");
+    g.eventID  = man->CreateNtupleIColumn(g.id, "eventID");
+    g.energy   = man->CreateNtupleDColumn(g.id, "E_keV");
+    g.theta    = man->CreateNtupleDColumn(g.id, "theta_deg");
+    g.phi      = man->CreateNtupleDColumn(g.id, "phi_deg");
+    g.parentZ  = man->CreateNtupleIColumn(g.id, "parentZ");
+    g.parentA  = man->CreateNtupleIColumn(g.id, "parentA");
+    g.parentEx = man->CreateNtupleDColumn(g.id, "parentEx");
+    g.time     = man->CreateNtupleDColumn(g.id, "t_ns");
+    man->FinishNtuple(g.id);
 
     auto &s = schema.s3;
     s.id = man->CreateNtuple("S3", "Single-enabled-ring S3 hits");
@@ -74,6 +88,8 @@ namespace Analysis {
     t.time = man->CreateNtupleDColumn(t.id, "t_ns");
     t.theta = man->CreateNtupleDColumn(t.id, "theta_deg");
     t.phi = man->CreateNtupleDColumn(t.id, "phi_deg");
+    t.thetaHit = man->CreateNtupleDColumn(t.id, "thetaHit_deg");
+    t.phiHit = man->CreateNtupleDColumn(t.id, "phiHit_deg");
     man->FinishNtuple(t.id);
 
     auto &b = schema.bgo;
@@ -82,7 +98,6 @@ namespace Analysis {
     b.detNum = man->CreateNtupleIColumn(b.id, "detNum");
     b.depositedEnergy = man->CreateNtupleDColumn(b.id, "edep_MeV");
     b.time = man->CreateNtupleDColumn(b.id, "t_ns");
-    
-    man->FinishNtuple(t.id);
+    man->FinishNtuple(b.id);
   }
 }
