@@ -9,7 +9,7 @@ namespace Analysis {
     int hasRecoilExit, hasTritonExit, enabledRingCount, passesS3Selection;
   };
   struct SourceColumns {
-    int id, eventID, z, a, ex, time, nSec;
+    int id, eventID, z, a, ex, time, nsec;
   };
   struct GammaColumns {
     int id, eventID, energy, theta, phi, parentZ, parentA, parentEx, time;

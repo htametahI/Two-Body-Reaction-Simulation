@@ -118,6 +118,8 @@ void EventAction::EndOfEventAction(const G4Event *event) {
     man->FillNtupleIColumn(sou.id, sou.z, fSouZ);
     man->FillNtupleIColumn(sou.id, sou.a, fSouA);
     man->FillNtupleDColumn(sou.id, sou.ex, fSouEx);
+    man->FillNtupleDColumn(sou.id, sou.time, fSouT);
+    man->FillNtupleIColumn(sou.id, sou.nsec, fSouNsec);
     man->AddNtupleRow(sou.id);
   }
 }
@@ -136,9 +138,11 @@ void EventAction::StoreLightParticle(G4double energy, G4double theta, G4double p
   fLightPhi = phi;
 }
 
-void EventAction::StoreSource(G4int z, G4int a, G4double ex) {
+void EventAction::StoreSource(G4int z, G4int a, G4double ex, G4double t, G4int nsec) {
   fGotSource = true;
   fSouZ = z;
   fSouA = a;
   fSouEx = ex;
+  fSouT = t;
+  fSouNsec = nsec;
 }

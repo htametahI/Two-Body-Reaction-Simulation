@@ -53,7 +53,7 @@ namespace Analysis {
     sou.a       = man->CreateNtupleIColumn(sou.id, "A");
     sou.ex      = man->CreateNtupleDColumn(sou.id, "Ex_keV");
     sou.time    = man->CreateNtupleDColumn(sou.id, "t_decay_ns");
-    sou.nSec    = man->CreateNtupleIColumn(sou.id, "nSecondaries");
+    sou.nsec    = man->CreateNtupleIColumn(sou.id, "nSecondaries");
     man->FinishNtuple(sou.id);
 
     auto &g = schema.gamma;
