@@ -168,8 +168,8 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
 
   // ========================== TIGRESS =============================
   // Tigress position indices:
-  //   1 - 4: Downstream 45 degree (not used in S2223)
-  //   5 - 12: Central 90 degree
+  //   1  -  4: Downstream 45 degree (not used in S2223)
+  //   5  - 12: Central 90 degree
   //   13 - 16: Upstream 45 degree
   // Downstream = +ive Z 
   // Within each ring, first detector position is at ~ 10 o'clock (viewed from upstream, facing downstream)
@@ -201,10 +201,15 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
  
   ComputeTigCrystalCenters();
   G4cout << "Computed Tigress crystal centers: " << G4endl;
+  G4cout << "det,cry,x_mm,y_mm,z_mm,r_mm,theta_deg,phi_deg"<<G4endl;
   for (std::size_t i=0; i < fTigCrystalCenters.size(); i++){
-    G4cout << "det " << i/4 + fTigStart << " cry " << i%4 << " theta "
-          << fTigCrystalCenters[i].theta()/deg << " phi "
-          << fTigCrystalCenters[i].phi()/deg << G4endl;
+    if(i >= fTigCrystalLogicals.size() || !fTigCrystalLogicals[i]) continue;
+    const G4ThreeVector &c = fTigCrystalCenters[i];
+    G4cout << i/4 + fTigStart << "," << i%4 
+          << "," << c.x() / mm << "," << c.y() / mm << ","<<c.z()/mm 
+          << "," << c.mag()/mm
+          << "," << fTigCrystalCenters[i].theta()/deg 
+          << "," << fTigCrystalCenters[i].phi()/deg << G4endl;
   }
 
   // ========================== TARGET CHAMBER =============================
