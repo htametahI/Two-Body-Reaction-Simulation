@@ -40,6 +40,10 @@ void EventAction::BeginOfEventAction(const G4Event *) {
   fRecoilEnergy = fRecoilTheta = fRecoilPhi = nan;
   fLightEnergy = fLightTheta = fLightPhi = nan;
   fS3SmearedKineticEnergy = fTritonEnergyAtCenter = fBeamEnergyAtCenter = nan;
+
+  fGotSource = false; 
+  fSouZ = fSouA = fSouNsec = 0; 
+  fSouEx = fSouT = 0;
 }
 
 void EventAction::StoreS3Multiplicity(G4int enabledRingCount) {
@@ -113,14 +117,16 @@ void EventAction::EndOfEventAction(const G4Event *event) {
   else if(gSimulationMode == SimulationMode::Source){
     if (fRunAction) fRunAction->RecordS3Multiplicity(fS3EnabledRingsHit);
     auto *man = G4AnalysisManager::Instance();
-    const auto &sou = Analysis::Get().source;
-    man->FillNtupleIColumn(sou.id, sou.eventID, event->GetEventID());
-    man->FillNtupleIColumn(sou.id, sou.z, fSouZ);
-    man->FillNtupleIColumn(sou.id, sou.a, fSouA);
-    man->FillNtupleDColumn(sou.id, sou.ex, fSouEx);
-    man->FillNtupleDColumn(sou.id, sou.time, fSouT);
-    man->FillNtupleIColumn(sou.id, sou.nsec, fSouNsec);
-    man->AddNtupleRow(sou.id);
+    if(fGotSource){
+      const auto &sou = Analysis::Get().source;
+      man->FillNtupleIColumn(sou.id, sou.eventID, event->GetEventID());
+      man->FillNtupleIColumn(sou.id, sou.z, fSouZ);
+      man->FillNtupleIColumn(sou.id, sou.a, fSouA);
+      man->FillNtupleDColumn(sou.id, sou.ex, fSouEx);
+      man->FillNtupleDColumn(sou.id, sou.time, fSouT);
+      man->FillNtupleIColumn(sou.id, sou.nsec, fSouNsec);
+      man->AddNtupleRow(sou.id);
+    }
   }
 }
 
