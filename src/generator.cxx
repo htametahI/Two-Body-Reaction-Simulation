@@ -1,4 +1,5 @@
 #include "G4ParticleGun.hh"
+#include "G4RunManager.hh"
 #include "G4AnalysisManager.hh"
 #include "G4Event.hh"
 #include "G4Exception.hh"
@@ -21,6 +22,7 @@
 #include "analysis.hh"
 #include "output.hh"
 #include "mode.hh"
+#include "construction.hh"
 
 #include <algorithm>
 #include <cmath>
@@ -46,6 +48,23 @@ void PrimaryGenerator::BeginRun(G4int requestedEvents) {
               << "beamRowID,beam_E_MeV,beam_x_mm,beam_y_mm,beam_z_mm,"
               << "beam_dirx,beam_diry,beam_dirz,depth_um\n";
     Output::Check(fTruthOut, gSimulationConfig.truthKinematicsFile);
+  }
+  else if (gSimulationMode == SimulationMode::Source) {
+    const auto *detector = dynamic_cast<const DetectorConstruction *>(G4RunManager::GetRunManager()->GetUserDetectorConstruction());
+    if(!detector) throw std::logic_error("Source generation requires DetectorConstruction");
+    fSourcePosition = detector->GetSourceHolderCenter();
+    fSourceActiveRadius = 0.5 * mm; // 0 for point source
+
+    fSourceIon = G4ParticleTable::GetParticleTable()->GetIonTable()->GetIon(
+                                                        gSimulationConfig.source.z, 
+                                                        gSimulationConfig.source.a, 
+                                                        gSimulationConfig.source.ex * keV);
+    if(!fSourceIon) throw std::runtime_error("Invalid source nuclide (Z/A)");
+    fSourceIon->SetPDGLifeTime(1.0 * ps); // decay "immediately"
+
+    G4cout << "Source ions generated at (" << fSourcePosition.x() / mm << ", "
+           << fSourcePosition.y() / mm << ", " << fSourcePosition.z() / mm << ") mm, " 
+           << " spread over a uniform radius " << fSourceActiveRadius << " mm" << G4endl;
   }
 }
 
@@ -341,20 +360,13 @@ void PrimaryGenerator::GenerateReaction(G4Event *event) {
 }
 
 void PrimaryGenerator::GenerateSource(G4Event *event){
-  G4int Z = gSimulationConfig.source.z;
-  G4int A = gSimulationConfig.source.a;
-  G4double Ex = gSimulationConfig.source.ex * keV;
+  const G4double r = fSourceActiveRadius * G4UniformRand();
+  const G4double phi = CLHEP::twopi * G4UniformRand();
+  G4ThreeVector pos = fSourcePosition + G4ThreeVector(r * std::cos(phi), r * std::sin(phi), 0.);
 
-  auto sourceIon = G4ParticleTable::GetParticleTable()->GetIonTable()->GetIon(Z, A, Ex);
-  sourceIon->SetPDGLifeTime(1.0 * ps); // decay "immediately", check G4 11.3.2 does this
-
-  G4ThreeVector vertex(0.*mm, 0.*mm, 0.*mm);
-
-  fParticleGun->SetParticleDefinition(sourceIon);
+  fParticleGun->SetParticleDefinition(fSourceIon);
   fParticleGun->SetParticleEnergy(0. * keV);
   fParticleGun->SetParticleMomentumDirection(G4RandomDirection());
-  fParticleGun->SetParticlePosition(vertex);
-
+  fParticleGun->SetParticlePosition(pos);
   fParticleGun->GeneratePrimaryVertex(event);
-
 }

@@ -22,7 +22,9 @@ DetectorConstruction::DetectorConstruction()
       fCThickness(0.245 * um), fTargetRadius(5.0 * mm),
       fTargetZOffset(0.25 * mm), fS3RingCount(24),
       fS3InnerRadius(11.0 * mm), fS3OuterRadius(35.0 * mm),
-      fS3Thickness(308.0 * um), fS3DistanceFromTargetCenter(31.0 * mm) {
+      fS3Thickness(308.0 * um), fS3DistanceFromTargetCenter(31.0 * mm),
+      fSourceHolderThickness(1.0 * mm), fSourceHolderRadius((25.4/2.) * mm),
+      fSourceHolderZOffset(0. * mm) {
 
   // Define materials and suppressed parameters
 	DefineMaterials();
@@ -65,9 +67,13 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
       new G4PVPlacement(nullptr, G4ThreeVector(0., 0., 0.), fLogicWorld,
                         "physWorld", nullptr, false, 0, true);
 
-  G4double targetCenterZ = 0.; // Used for detector placements
+  // ========================== TARGET CHAMBER =============================
+  // Reference: Appratus8piVacuumChamber.cc from GriffinCollaboration detectorSimulations_v10
+  Apparatus8piVacuumChamber *chamber = new Apparatus8piVacuumChamber();
+  chamber->Build(fLogicWorld);
 
   // Downstream = +ve Z
+  G4double targetCenterZ = 0.; // Used for S3 detector placement
 
   if(gSimulationMode == SimulationMode::Prepare || gSimulationMode == SimulationMode::Reaction){
     // target: change for your experiment
@@ -99,7 +105,19 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   }
   else if(gSimulationMode == SimulationMode::Source){
     //  =============================== SOURCE ==============================
-    targetCenterZ = 0.;
+
+    // Source holder
+    G4Material *Al = nist->FindOrBuildMaterial("G4_Al");
+    const G4double holderThickness = fSourceHolderThickness;
+    const G4double holderRadius = fSourceHolderRadius;
+    const G4double zoffset = fSourceHolderZOffset;
+
+    const G4double holderCenter = zoffset;
+
+    auto *holderVis = new G4VisAttributes(G4Colour(0.5, 0.5, 0.5, 0.5));
+    holderVis->SetForceSolid(true);
+
+    PlaceLayer("SourceHolder", Al, holderThickness, holderRadius, holderCenter, fLogicWorld, holderVis);
   }
 
   // ========================== DETECTORS =============================
@@ -211,11 +229,6 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
           << "," << fTigCrystalCenters[i].theta()/deg 
           << "," << fTigCrystalCenters[i].phi()/deg << G4endl;
   }
-
-  // ========================== TARGET CHAMBER =============================
-  // Reference: Appratus8piVacuumChamber.cc from GriffinCollaboration detectorSimulations_v10
-  Apparatus8piVacuumChamber *chamber = new Apparatus8piVacuumChamber();
-  chamber->Build(fLogicWorld);
 
   return physWorld;
 }

@@ -27,6 +27,10 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     G4double GetTargetRadius() const { return fTargetRadius; }
     G4double GetTargetZOffset() const { return fTargetZOffset; }
     G4double GetLiFFrontZ() const { return fTargetZOffset; }
+    G4double GetSourceHolderThickness() const { return fSourceHolderThickness; }
+    G4double GetSourceHolderRadius() const { return fSourceHolderRadius; }
+    G4double GetSourceHolderZOffset() const { return fSourceHolderZOffset; }
+    G4ThreeVector GetSourceHolderCenter() const { return G4ThreeVector(0., 0., fSourceHolderZOffset); }
 
     G4int GetS3RingCount() const { return fS3RingCount; }
     G4double GetS3InnerRadius() const { return fS3InnerRadius; }
@@ -55,6 +59,9 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     G4double fCThickness = 0.0;
     G4double fTargetRadius = 0.0;
     G4double fTargetZOffset = 0.0;
+    G4double fSourceHolderThickness = 0.0;
+    G4double fSourceHolderRadius = 0.0;
+    G4double fSourceHolderZOffset = 0.0;
 
     G4int fS3RingCount = 0;
     G4double fS3InnerRadius = 0.0;
@@ -79,15 +86,6 @@ class DetectorConstruction : public G4VUserDetectorConstruction
 
     G4int fDetectorShieldSelect;
     G4int fHevimetSelector;
-
-    // Target Chamber
-    ////G4String fVacuumChamberSphereMaterial;
-    ////G4double chamStartPhi = 0;
-    ////G4double chamEndPhi = 2*M_PI;
-    ////G4double chamStartTheta = 0;
-    ////G4double chamEndTheta = M_PI;
-    ////G4double fVacuumChamberInnerRadius;
-    ////G4double fVacuumChamberOuterRadius;
 
 	  //booleans which control which histograms are created (these are set by the detector construction)
 	  G4bool fGriffin;

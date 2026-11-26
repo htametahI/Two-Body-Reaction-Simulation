@@ -60,6 +60,11 @@ void Apparatus8piVacuumChamber::BuildApparatus8piVacuumChamberSphere()
     G4double startTheta = 0;
     G4double endTheta = M_PI;
 
+    // 1.5 mm thick Al
+    fVacuumChamberInnerRadius = 84.4*mm; // Default: 84.4*mm
+	fVacuumChamberOuterRadius = 85.9*mm; // Default: 89.4*mm
+    fVacuumChamberSphereMaterial = "Aluminum"; // Default "Delrin" plastic
+
     G4double innerRadius = fVacuumChamberInnerRadius;
     G4double outerRadius = fVacuumChamberOuterRadius;
 
