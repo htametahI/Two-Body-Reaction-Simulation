@@ -8,6 +8,7 @@
 #include "G4Box.hh"
 #include "G4Tubs.hh"
 #include "G4Sphere.hh"
+#include "G4SubtractionSolid.hh"
 #include "G4PVPlacement.hh"
 #include "G4ThreeVector.hh"
 #include <vector>
@@ -62,6 +63,10 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     G4double fSourceHolderThickness = 0.0;
     G4double fSourceHolderRadius = 0.0;
     G4double fSourceHolderZOffset = 0.0;
+
+    G4double fFaradayCupZOffset = +0.0 * mm;
+    G4double fFaradayCupAngle = 45.0 * deg; // right-handed about +z, from drawing IEM0241C-Rev.A
+    G4double fFaradayCupPivotY = -76.2 * mm; // from drawing IEM0220B-Rev.A
 
     G4int fS3RingCount = 0;
     G4double fS3InnerRadius = 0.0;

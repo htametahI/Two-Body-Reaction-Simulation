@@ -5,12 +5,14 @@
 #include "G4VisAttributes.hh"
 #include "G4PhysicalVolumeStore.hh"
 #include "G4VSolid.hh"
+#include "G4Transform3D.hh"
 
 #include "construction.hh"
 #include "s3.hh"
 #include "tig.hh"
 #include "tigbgo.hh"
 #include "Apparatus8piVacuumChamber.hh"
+#include "Apparatus8piFaradayCup.hh"
 #include "DetectionSystemGriffin.hh"
 #include "mode.hh"
 
@@ -30,7 +32,7 @@ DetectorConstruction::DetectorConstruction()
 	DefineMaterials();
   DefineSuppressedParameters();
 
-  // Tigress (Griffin)
+  // ======== Tigress (Griffin) ==========
   fGriffinDetectorsMapIndex = 0;
 	for(G4int i = 0; i < 16; ++i) {
 		fGriffinDetectorsMap[i] = 0;
@@ -72,6 +74,17 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   Apparatus8piVacuumChamber *chamber = new Apparatus8piVacuumChamber();
   chamber->Build(fLogicWorld);
 
+  // ======== FARADAY CUP ==============
+  // Holder center at fFaradayCupZOffset (positive = move downstream away from the S3), then the whole cup
+  // is rotated by fFaradayCupAngle about an axis parallel to z throwugh (x=0, y=fFaradayCupPivotY)
+  fFaradayCupZOffset = + 21.4 / 2. * mm; // holder front face aligned to Z = 0
+  const G4ThreeVector cupPos(0., 0., fFaradayCupZOffset);
+  const G4ThreeVector pivot(0., fFaradayCupPivotY, cupPos.z());
+  const G4Transform3D cupTransform = G4Translate3D(pivot) * G4Rotate3D(fFaradayCupAngle, G4ThreeVector(0., 0., 1.)) 
+                                     * G4Translate3D(-pivot) * G4Translate3D(cupPos);
+  Apparatus8piFaradayCup *faradayCup = new Apparatus8piFaradayCup();
+  faradayCup->Build(fLogicWorld, cupTransform);
+
   // Downstream = +ve Z
   G4double targetCenterZ = 0.; // Used for S3 detector placement
 
@@ -104,7 +117,7 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
     PlaceLayer("C", C, cThickness, targetRadius, cCenter, fLogicWorld, cVis);
   }
   else if(gSimulationMode == SimulationMode::Source){
-    //  =============================== SOURCE ==============================
+    //  =============================== GAMMA SOURCE ==============================
 
     // Source holder
     G4Material *Al = nist->FindOrBuildMaterial("G4_Al");
@@ -183,6 +196,133 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
 
     fS3RingLogicals.push_back(logicRing);
   }
+
+  // S3 PCB Wafer
+  const G4double s3WaferSide = 100.0 * mm; // Square, estimated dimension
+  const G4double s3WaferThick = 2.4 * mm; // Serial no 3040-5 datasheet
+
+  G4Box* s3WaferBox = new G4Box("s3WaferBox", s3WaferSide / 2., s3WaferSide / 2., s3WaferThick / 2.);
+  G4Tubs* s3WaferHole = new G4Tubs("s3WaferHole", 0., 76/2.*mm, 0.1*mm + s3WaferThick / 2., 0., 360. * deg);
+
+  // Cut out the hole
+  G4SubtractionSolid* s3WaferSolid = new G4SubtractionSolid("s3WaferSolid", s3WaferBox, s3WaferHole, nullptr, G4ThreeVector(0., 0., 0.));
+  
+  // Define material used for S3 silicon wafer
+  // Micron only say its a Standard FR4 PCB, which is non-standard
+  // Using definition from https://agenda.infn.it/event/15579/contributions/30406/attachments/21543/24545/GEANTSimulations2018_Raffa.pdf 
+  // This is a combination of Epoxy C2H2 and Silicon oxide SiO2
+  G4Element* elH = new G4Element("H", "H", 1., 1.00*g/mole);
+	G4Element* elC = new G4Element("C", "C", 6., 12.01*g/mole);
+  G4Element* elSi = new G4Element("Si", "Si", 14., 28.0855 *g/mole);
+  G4Element* elO  = new G4Element("O",  "O",  8.,  15.9994 *g/mole);
+
+  G4Material* epoxy = new G4Material("Epoxy", 1.2 * g/cm3, 2);
+  epoxy->AddElement(elH, 2);
+  epoxy->AddElement(elC, 2);
+  G4Material* sio2 = new G4Material("SiO2", 2.20 * g/cm3, 2);
+  sio2->AddElement(elSi, 1);
+  sio2->AddElement(elO,  2);
+  // FR4 (Glass + Epoxy)
+  G4Material* fr4 = new G4Material("FR4", 1.85*g/cm3, 2);
+	fr4->AddMaterial(epoxy, 0.472);
+	fr4->AddMaterial(sio2,  0.528);
+
+  auto *s3WaferVis = new G4VisAttributes(G4Colour(0.5, 0.5, 0.0, 0.35));
+  s3WaferVis->SetForceSolid(true);
+
+  auto *s3WaferLog = new G4LogicalVolume(s3WaferSolid, fr4, "s3WaferLog");
+  s3WaferLog->SetVisAttributes(s3WaferVis);
+
+  new G4PVPlacement(nullptr, G4ThreeVector(0., 0., siCenter), s3WaferLog, "s3WaferPhys", fLogicWorld, false, 0, true);
+
+  // Metal protection plate on upstream side of S3
+  const G4double s3PlateSide = s3WaferSide; // estimated dimension
+  const G4double s3PlateThick = 1.0 * mm; // estimated, its thinner than the wafer
+
+  G4Box* s3PlateBox = new G4Box("s3WaferBox", s3WaferSide / 2., s3WaferSide / 2., s3WaferThick / 2.);
+  G4Tubs* s3PlateHole = new G4Tubs("s3PlateHole", 0., 10./2*mm, 0.1*mm + s3PlateThick / 2., 0., 360. * deg); // Estimated 10mm diameter hole
+  // Cut out the hole
+  G4SubtractionSolid* s3PlateSolid = new G4SubtractionSolid("s3PlatSolid", s3PlateBox, s3PlateHole, nullptr, G4ThreeVector(0., 0., 0.));
+
+  G4Material* s3PlateMat = nist->FindOrBuildMaterial("G4_Al"); // assumed
+
+  auto *s3PlateVis = new G4VisAttributes(G4Colour(0.5, 0.5, 0.5, 0.35));
+  s3PlateVis->SetForceSolid(true);
+
+  auto *s3PlateLog = new G4LogicalVolume(s3PlateSolid, s3PlateMat, "s3PlateLog");
+  s3PlateLog->SetVisAttributes(s3PlateVis);
+
+  // estimated Z-offset from S3 wafer
+  new G4PVPlacement(nullptr, G4ThreeVector(0., 0., siCenter - s3WaferThick/2. - 2.*mm), s3PlateLog, "s3PlatePhys", fLogicWorld, false, 0, true); 
+
+  // ==================== Silicon Surface-Barrier Detectors =========================
+  // https://elog.triumf.ca/EMMA/General/3890
+  // https://www.ortec-online.com/products/radiation-detectors/Silicon-Charged-Particle-Radiation-Detectors/B-series
+  // ORTEC TB-018-150-300 silicon surface barrier detector (serial number: 21123199)
+  // 150 mm^2 active area, placed 20 degrees from beam axis, 53.8 mm downstream (+z) from target
+
+  const G4double ssbTheta = 20. * deg;
+  G4RotationMatrix* ssbRotL = new G4RotationMatrix();
+  ssbRotL->rotateY(-ssbTheta);
+  G4RotationMatrix* ssbRotR = new G4RotationMatrix();
+  ssbRotR->rotateY(ssbTheta);
+
+  const G4double ssbRadius = 26.1 / 2. * mm;
+  const G4double ssbThick = 7.9 * mm;
+  const G4double ssbSiRadius = 13.8 / 2. * mm;
+  const G4double ssbSiDepth = 300 * um; 
+  const G4double targetToSSBDistance = 53.8 * mm;
+  const G4double ssbZ = targetToSSBDistance + ssbThick/2.;
+  const G4double ssbSiZ = targetToSSBDistance + ssbSiDepth/2.;
+
+  G4Tubs* ssbSiSolid = new G4Tubs("ssbSiSolid", 0., ssbSiRadius, ssbSiDepth / 2., 0., 360. * deg);
+  G4Tubs* ssbTub = new G4Tubs("ssbTub", 0., ssbRadius, ssbThick / 2., 0., 360. * deg);
+  G4SubtractionSolid* ssbSolid = new G4SubtractionSolid("ssbSolid", ssbTub, ssbSiSolid, nullptr, G4ThreeVector(0., 0., -ssbThick/2. + ssbSiDepth/2.));
+
+  auto *ssbSiVis = new G4VisAttributes(G4Colour(0.5, 0.5, 0.0, 0.35));
+  ssbSiVis->SetForceSolid(true);
+  auto *ssbSiLog = new G4LogicalVolume(ssbSiSolid, Si, "ssbSiLog");
+  ssbSiLog->SetVisAttributes(ssbSiVis);
+
+  G4Material* ssbMat = nist->FindOrBuildMaterial("G4_Al"); // assumed, there is a gold plating too 
+
+  auto *ssbVis = new G4VisAttributes(G4Colour(0.5, 0.5, 0.5, 0.35));
+  ssbVis->SetForceSolid(true);
+  auto *ssbLog = new G4LogicalVolume(ssbSolid, ssbMat, "ssbLog");
+  ssbLog->SetVisAttributes(ssbVis);
+
+  // Place the left one
+  new G4PVPlacement(ssbRotL, G4ThreeVector(ssbSiZ * tan(ssbTheta), 0., ssbSiZ), ssbSiLog, "ssbSiPhys", fLogicWorld, false, 0, true);
+  new G4PVPlacement(ssbRotL, G4ThreeVector(ssbZ * tan(ssbTheta), 0., ssbZ), ssbLog, "ssbPhys", fLogicWorld, false, 0, true);
+
+  // and the right one
+  new G4PVPlacement(ssbRotR, G4ThreeVector(ssbSiZ * -tan(ssbTheta), 0., ssbSiZ), ssbSiLog, "ssbSiPhys", fLogicWorld, false, 1, true);
+  new G4PVPlacement(ssbRotR, G4ThreeVector(ssbZ * -tan(ssbTheta), 0., ssbZ), ssbLog, "ssbPhys", fLogicWorld, false, 1, true);
+
+  // SSB apertures
+  // 3mm diameter aperture: reference drawing IEM0644-Rev.A
+  const G4double appSide = 24. * mm; // Square
+  const G4double appThick = 1. * mm; 
+  const G4double appHoleRadius = 3. / 2. * mm; 
+  const G4double appOffset = 1*um;
+  const G4double appZ = targetToSSBDistance - appThick/2. - 1.*um;
+
+  G4Box* appBox = new G4Box("AppBox", appSide / 2., appSide / 2., appThick / 2.);
+  G4Tubs* appHole = new G4Tubs("AppHole", 0., appHoleRadius, appThick / 2., 0., 360. * deg);
+  G4SubtractionSolid* appSolid = new G4SubtractionSolid("AppSolid", appBox, appHole, nullptr, G4ThreeVector(0., 0., 0.));
+
+  G4Material* appMat = nist->FindOrBuildMaterial("G4_Al"); // Al alloy 6061-T6 in the drawing, which is 96 - 99% Al
+
+  auto *appVis = new G4VisAttributes(G4Colour(0.8, 0.8, 0.8, 0.35));
+  appVis->SetForceSolid(true);
+  auto *appLog = new G4LogicalVolume(appSolid, appMat, "appLog");
+  appLog->SetVisAttributes(ssbSiVis);
+
+  // Place the left one
+  new G4PVPlacement(ssbRotL, G4ThreeVector(appZ * tan(20. * deg), 0., appZ), appLog, "appPhys", fLogicWorld, false, 0, true);
+
+  // and the right one
+  new G4PVPlacement(ssbRotR, G4ThreeVector(appZ * -tan(20. * deg), 0., appZ), appLog, "appPhys", fLogicWorld, false, 1, true);
 
   // ========================== TIGRESS =============================
   // Tigress position indices:

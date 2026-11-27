@@ -24,6 +24,7 @@ add_executable(sim
     src/tigbgo.cxx
     src/stepping.cxx
     src/Apparatus8piVacuumChamber.cxx
+    src/Apparatus8piFaradayCup.cxx
     src/DetectionSystemGriffin.cxx
     src/DetectorConstructionSuppressed.cc
     src/DetectionSystemGriffinSuppressed.cc
