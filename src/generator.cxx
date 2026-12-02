@@ -60,7 +60,9 @@ void PrimaryGenerator::BeginRun(G4int requestedEvents) {
                                                         gSimulationConfig.source.a, 
                                                         gSimulationConfig.source.ex * keV);
     if(!fSourceIon) throw std::runtime_error("Invalid source nuclide (Z/A)");
-    fSourceIon->SetPDGLifeTime(1.0 * ps); // decay "immediately"
+
+    // Dont do this, c.f https://geant4-forum.web.cern.ch/t/how-to-extend-simulation-experiment-time/14782/2
+    //fSourceIon->SetPDGLifeTime(1.0 * ps); // decay "immediately"
 
     G4cout << "Source ions generated at (" << fSourcePosition.x() / mm << ", "
            << fSourcePosition.y() / mm << ", " << fSourcePosition.z() / mm << ") mm, " 
