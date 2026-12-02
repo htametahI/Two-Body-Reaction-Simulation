@@ -13,6 +13,7 @@
 #include "tigbgo.hh"
 #include "Apparatus8piVacuumChamber.hh"
 #include "Apparatus8piFaradayCup.hh"
+#include "ApparatusGriffinStructure.hh"
 #include "DetectionSystemGriffin.hh"
 #include "mode.hh"
 
@@ -348,6 +349,22 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   fTigCrystalLogicals.clear();
   fTigBGOLogicals.clear();
   fUseTigressPositions = true; // false sets gamma-ray detectors to Griffin position
+
+
+  // Place the detector support
+
+  // Selector
+  // 0 = Full structure
+  // 1 = upstream-half of structure: corona plus upstream lampshade -- S2223 Condition
+  // 2 = downstream-half of structure: corona plus downstream lampshade
+  // 3 = just the corona, no lampshades
+  fAppTig = 1; 
+
+	ApparatusGriffinStructure* pApparatusGriffinStructure = new ApparatusGriffinStructure();
+	pApparatusGriffinStructure->Build();
+	pApparatusGriffinStructure->Place(fLogicWorld, fAppTig);
+
+  // Now place the Tigress HPGe with Dewars and BGO
 
   fDetectorShieldSelect = 1 ; // Include suppressors
 	fHevimetSelector = 0 ; // Chooses whether or not to include a hevimet

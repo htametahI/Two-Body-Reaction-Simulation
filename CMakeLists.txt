@@ -25,6 +25,7 @@ add_executable(sim
     src/stepping.cxx
     src/Apparatus8piVacuumChamber.cxx
     src/Apparatus8piFaradayCup.cxx
+    src/ApparatusGriffinStructure.cxx
     src/DetectionSystemGriffin.cxx
     src/DetectorConstructionSuppressed.cc
     src/DetectionSystemGriffinSuppressed.cc
