@@ -1,5 +1,3 @@
-//#include "DetectorConstruction.hh"
-//#include "DetectorMessenger.hh"
 
 #include "construction.hh"
 
@@ -61,8 +59,8 @@ void Apparatus8piVacuumChamber::BuildApparatus8piVacuumChamberSphere()
     G4double endTheta = M_PI;
 
     // 1.5 mm thick Al
-    fVacuumChamberInnerRadius = 84.4*mm; // Default: 84.4*mm
-	fVacuumChamberOuterRadius = 85.9*mm; // Default: 89.4*mm
+	fVacuumChamberOuterRadius = (203.2 / 2.)*mm; // Ref: IEM019D-Rev.B (8 inch shell)   outer diameter = 203.2 mm, radius = 101.6 mm   (Default: 89.4*mm) 
+    fVacuumChamberInnerRadius = (fVacuumChamberOuterRadius - 1.5)*mm; // Ref: IEM0195D-Rev.A (0.06 inch thick)   Default: 84.4*mm
     fVacuumChamberSphereMaterial = "Aluminum"; // Default "Delrin" plastic
 
     G4double innerRadius = fVacuumChamberInnerRadius;
