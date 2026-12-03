@@ -59,13 +59,14 @@ ApparatusGriffinStructure::ApparatusGriffinStructure() :
 
 	// Check surfaces to determine any problematic overlaps. Turn this on to have Geant4 check the surfaces.
 	// Do not leave this on, it will slow the DetectorConstruction process!
-	// This was last check on May 29th, 2015. - GOOD!
+	// TC: This was last check on December 3rd, 2026. - GOOD!
 	fSurfCheck = false;
 
 	/////////////////////////////////////////////////////////////////////
 	// griffinCoords for GRIFFIN
 	// Note that the GRIFFIN lampshade angles are rotated by 45 degrees with respect to those of TIGRESS.
 	// Modified griffinCoords for TIGRESS are below!
+	// 03/12/26 TC : Modified griffinCoords for Tigress were not explicitely defined. Now added posTigress flag to apply the -45 degree rotation in phi for lampshades support.
 	/////////////////////////////////////////////////////////////////////
 	// theta
 	fGriffinCoords[0][0] 	= 45.0*deg;
@@ -231,7 +232,9 @@ G4int ApparatusGriffinStructure::Build() {
 }//end ::Build
 
 
-G4int ApparatusGriffinStructure::Place(G4LogicalVolume* expHallLog, G4int selector) {
+G4int ApparatusGriffinStructure::Place(G4LogicalVolume* expHallLog, G4int selector, G4bool posTigress = false) {
+	const G4double tigressShift = -45.0*deg;
+
 	G4ThreeVector move = G4ThreeVector(0.0*mm, 0.0*mm, 0.0*mm);
 	G4RotationMatrix* rotate = new G4RotationMatrix;
 
@@ -271,6 +274,8 @@ G4int ApparatusGriffinStructure::Place(G4LogicalVolume* expHallLog, G4int select
 		beta   = fGriffinCoords[i][3]; // pitch
 		gamma  = fGriffinCoords[i][4]; // roll
 
+		if(posTigress && (i < 4 || i > 11)) gamma += tigressShift; // Rotate the square pieces for lampshades
+
 		rotate = new G4RotationMatrix;
 		rotate->rotateY(M_PI/2.0);
 		rotate->rotateX(M_PI/2.0);
@@ -286,6 +291,8 @@ G4int ApparatusGriffinStructure::Place(G4LogicalVolume* expHallLog, G4int select
 		beta   = fGriffinCoords[i][3]; // pitch
 		gamma  = fGriffinCoords[i][4]; // roll
 
+		if(posTigress && (i < 4 || i > 11)) gamma += tigressShift; // Rotate the rods for lampshades
+
 		rotate = new G4RotationMatrix;
 		rotate->rotateY(M_PI/2.0);
 		rotate->rotateX(M_PI/2.0);
@@ -300,6 +307,8 @@ G4int ApparatusGriffinStructure::Place(G4LogicalVolume* expHallLog, G4int select
 		alpha  = fAncillaryCoords[i][2]; // yaw
 		beta   = fAncillaryCoords[i][3]; // pitch
 		gamma  = fAncillaryCoords[i][4]; // roll
+
+		gamma += tigressShift; // all triangles are part of the lampshades
 
 		rotate = new G4RotationMatrix;
 		if(i>=4) rotate->rotateZ(60.0*deg);

@@ -348,7 +348,7 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
 
   fTigCrystalLogicals.clear();
   fTigBGOLogicals.clear();
-  fUseTigressPositions = true; // false sets gamma-ray detectors to Griffin position
+  fUseTigressPositions = true; // false sets support apparatus and gamma-ray detectors to Griffin position
 
 
   // Place the detector support
@@ -362,7 +362,7 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
 
 	ApparatusGriffinStructure* pApparatusGriffinStructure = new ApparatusGriffinStructure();
 	pApparatusGriffinStructure->Build();
-	pApparatusGriffinStructure->Place(fLogicWorld, fAppTig);
+	pApparatusGriffinStructure->Place(fLogicWorld, fAppTig, fUseTigressPositions);
 
   // Now place the Tigress HPGe with Dewars and BGO
 

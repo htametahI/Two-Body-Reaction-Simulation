@@ -76,7 +76,7 @@ class DetectorConstruction : public G4VUserDetectorConstruction
 
     G4int fAppTig = 1;
 
-    G4bool fUseTigressPositions;
+    G4bool fUseTigressPositions = true;
 
     G4double fGriffinFwdBackPosition; 
     G4double fDetectorRadialDistance;
