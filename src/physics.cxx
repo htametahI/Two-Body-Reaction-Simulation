@@ -5,7 +5,8 @@
 PhysicsList::PhysicsList(){
     
 
-    RegisterPhysics(new G4EmStandardPhysics()); 
+    //RegisterPhysics(new G4EmStandardPhysics()); 
+    RegisterPhysics(new G4EmLivermorePhysics()); // added 03/12/26
 
     G4NuclearLevelData::GetInstance()->AddPrivateData(12, 26, "../data/z12.a26.s2223"); // user-defined Photoevaporation file for compound of interest
 
