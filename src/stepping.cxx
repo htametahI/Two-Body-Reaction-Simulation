@@ -257,19 +257,6 @@ void SteppingAction::UserSteppingAction(const G4Step *step) {
 
     auto *man = G4AnalysisManager::Instance();
 
-    // (a) the original source nucleus decaying: one row in "source"
-    // NO: This should only be handled at end of event action otherwise we double write
-    // if (track->GetParentID() == 0) {
-    //   const auto &s = Analysis::Get().source;
-    //   man->FillNtupleIColumn(s.id, s.eventID, eventID);
-    //   man->FillNtupleIColumn(s.id, s.z, def->GetAtomicNumber());
-    //   man->FillNtupleIColumn(s.id, s.a, def->GetAtomicMass());
-    //   man->FillNtupleDColumn(s.id, s.ex, Ex / keV);
-    //   man->FillNtupleDColumn(s.id, s.time, post->GetGlobalTime() / ns);
-    //   man->FillNtupleIColumn(s.id, s.nSec, nSec);
-    //   man->AddNtupleRow(s.id);
-    // } 
-    // Instead:
     if (track->GetParentID() == 0) {
       fEventAction->StoreSource(def->GetAtomicNumber(), 
                       def->GetAtomicMass(), 
