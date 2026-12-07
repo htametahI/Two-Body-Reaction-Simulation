@@ -367,7 +367,7 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   // Now place the Tigress HPGe with Dewars and BGO
 
   fDetectorShieldSelect = 1 ; // Include suppressors
-	fHevimetSelector = 0 ; // Chooses whether or not to include a hevimet
+	fHevimetSelector = 1 ; // Chooses whether or not to include a hevimet
   G4cout<<"----   Tig Detector FwdBack Position = "<<fGriffinFwdBackPosition/cm<<" cm"<<G4endl;
   
   fTigStart = 5; // First detector to place, downstream 4 detectors not used in S2223 (EMMA needs the space)
@@ -375,17 +375,17 @@ G4VPhysicalVolume *DetectorConstruction::Construct() {
   AddDetectionSystemGriffinBack(fTigDetCount, fTigStart);
  
   ComputeTigCrystalCenters();
-  G4cout << "Computed Tigress crystal centers: " << G4endl;
-  G4cout << "det,cry,x_mm,y_mm,z_mm,r_mm,theta_deg,phi_deg"<<G4endl;
-  for (std::size_t i=0; i < fTigCrystalCenters.size(); i++){
-    if(i >= fTigCrystalLogicals.size() || !fTigCrystalLogicals[i]) continue;
-    const G4ThreeVector &c = fTigCrystalCenters[i];
-    G4cout << i/4 + fTigStart << "," << i%4 
-          << "," << c.x() / mm << "," << c.y() / mm << ","<<c.z()/mm 
-          << "," << c.mag()/mm
-          << "," << fTigCrystalCenters[i].theta()/deg 
-          << "," << fTigCrystalCenters[i].phi()/deg << G4endl;
-  }
+  //G4cout << "Computed Tigress crystal centers: " << G4endl;
+  //G4cout << "det,cry,x_mm,y_mm,z_mm,r_mm,theta_deg,phi_deg"<<G4endl;
+  //for (std::size_t i=0; i < fTigCrystalCenters.size(); i++){
+  //  if(i >= fTigCrystalLogicals.size() || !fTigCrystalLogicals[i]) continue;
+  //  const G4ThreeVector &c = fTigCrystalCenters[i];
+  //  G4cout << i/4 + fTigStart << "," << i%4 
+  //        << "," << c.x() / mm << "," << c.y() / mm << ","<<c.z()/mm 
+  //        << "," << c.mag()/mm
+  //        << "," << fTigCrystalCenters[i].theta()/deg 
+  //        << "," << fTigCrystalCenters[i].phi()/deg << G4endl;
+  //}
 
   return physWorld;
 }

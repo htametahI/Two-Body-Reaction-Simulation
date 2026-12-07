@@ -52,7 +52,7 @@ public:
     ~ApparatusGriffinStructure();
 
     G4int Build();
-    G4int Place(G4LogicalVolume* expHallLog, G4int selector, G4bool posTigress);
+    G4int Place(G4LogicalVolume* expHallLog, G4int selector, G4bool posTigress = false);
 
 private:
     G4LogicalVolume* fSquarePieceLog;

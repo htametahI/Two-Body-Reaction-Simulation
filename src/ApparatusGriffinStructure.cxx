@@ -232,7 +232,7 @@ G4int ApparatusGriffinStructure::Build() {
 }//end ::Build
 
 
-G4int ApparatusGriffinStructure::Place(G4LogicalVolume* expHallLog, G4int selector, G4bool posTigress = false) {
+G4int ApparatusGriffinStructure::Place(G4LogicalVolume* expHallLog, G4int selector, G4bool posTigress) {
 	const G4double tigressShift = -45.0*deg;
 
 	G4ThreeVector move = G4ThreeVector(0.0*mm, 0.0*mm, 0.0*mm);
