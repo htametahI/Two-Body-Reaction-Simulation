@@ -13,6 +13,10 @@ PhysicsList::PhysicsList(){
     G4DeexPrecoParameters *deex = G4NuclearLevelData::GetInstance()->GetParameters();
     deex->SetCorrelatedGamma(true); // Enables angular correlation for gamma cascades
 
+    G4EmParameters::Instance()->SetFluo(true);
+    G4EmParameters::Instance()->SetAuger(true);
+    //G4EmParameters::Instance()->SetPixe(true);
+
     RegisterPhysics(new G4IonPhysics());
     RegisterPhysics(new G4OpticalPhysics());
     RegisterPhysics(new G4DecayPhysics());
